@@ -9,6 +9,7 @@
   <link rel="icon" href="./assets/lumi/avatar.png" type="image/png">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
+  <script src="./lumi.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要内容</a>
@@ -29,21 +30,38 @@
   <main id="main">
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// 004</span></div>
+        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// 005</span></div>
         <h1 id="hero-title">在代码与幻想之间，<br><span class="gradient-text">构建自己的世界。</span></h1>
         <p class="hero-name">SYeShare <span>— Desktop Developer & AI Explorer</span></p>
         <p class="intro">从桌面应用、工业视觉到 AI 角色与自动化工具。让技术解决真实问题，也给想象力留一个位置。</p>
         <div class="hero-actions"><a class="primary" href="#projects">探索项目 <span aria-hidden="true">↗</span></a><a class="secondary" href="https://github.com/SYeShare">GitHub 主页 ↗</a></div>
         <div class="hero-meta"><span> C++ / Qt</span><span> Python / Vision</span><span> AI / Automation</span></div>
       </div>
-      <div class="companion-stage" id="companion-stage">
+      <div class="companion-stage" id="companion-stage" data-mood="normal">
         <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
         <div class="stage-index">01 <span>//</span> ORIGINAL CHARACTER</div>
         <button type="button" class="character-button" id="character-button" aria-label="与 Lumi 打招呼">
-          <img src="./assets/lumi/avatar.png" width="512" height="512" alt="银紫长发、科技耳机的原创角色 Lumi">
+          <!-- LUMI_RIG -->
+          <span class="lumi-effects" id="lumi-effects" aria-hidden="true"><i>✧</i><i>✦</i><i>♡</i></span>
         </button>
-        <div class="character-caption"><span class="eyebrow">CODE COMPANION</span><strong>Lumi <small>ルミ</small></strong><span>点击角色，与她打个招呼</span></div>
+        <div class="character-caption"><span class="eyebrow">CODE COMPANION</span><strong>Lumi <small>ルミ</small></strong><span id="lumi-state" class="lumi-state">待机</span><span>点击角色，与她打个招呼</span></div>
         <div class="speech" role="status" aria-live="polite"><span class="speech-label">LUMI <span aria-hidden="true">✧</span></span><p id="lumi-message">你好，旅人！今天想创造什么？</p><button id="greet-button" type="button">下一句 <span aria-hidden="true">→</span></button></div>
+        <details class="lumi-panel" id="lumi-panel">
+          <summary>✦ Lumi 控制面板</summary>
+          <p>选择表情，或让她跟随鼠标、自动休息。无需联网。</p>
+          <div class="lumi-moods" role="group" aria-label="角色表情">
+            <button type="button" data-lumi-mood="normal" aria-pressed="true">待机</button>
+            <button type="button" data-lumi-mood="happy" aria-pressed="false">开心</button>
+            <button type="button" data-lumi-mood="surprised" aria-pressed="false">惊喜</button>
+            <button type="button" data-lumi-mood="focused" aria-pressed="false">专注</button>
+            <button type="button" data-lumi-mood="sleepy" aria-pressed="false">休息</button>
+          </div>
+          <div class="lumi-settings">
+            <label><input id="lumi-follow" type="checkbox" checked> 鼠标跟随</label>
+            <label><input id="lumi-rest" type="checkbox" checked> 自动休息</label>
+            <button id="lumi-reset" type="button">恢复默认</button>
+          </div>
+        </details>
       </div>
     </section>
     <section id="about" class="section" aria-labelledby="about-title">
@@ -80,7 +98,7 @@ Ready to build something new.</pre></article>
       <a class="primary" href="https://github.com/SYeShare">访问 GitHub ↗</a>
     </section>
   </main>
-  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v0.4.0</span><a href="#home">返回顶部 ↑</a></footer>
+  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v0.5.0</span><a href="#home">返回顶部 ↑</a></footer>
   <noscript><div class="noscript">JavaScript 已禁用；项目和数据仍可浏览，主题切换及角色互动不可用。</div></noscript>
 </body>
 </html>

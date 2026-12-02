@@ -34,6 +34,11 @@ class SiteTests(unittest.TestCase):
             self.assertTrue(set(parser.anchors) <= set(parser.ids))
             self.assertTrue({"theme-toggle","motion-toggle","character-button","greet-button","lumi-message"} <= set(parser.ids))
             self.assertEqual(b.build(out), out)
+            html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("<!-- LUMI_RIG -->", html)
+            self.assertEqual(html.count('class="lumi-pupil"'), 2)
+            self.assertIn('class="lumi-mouth-sleepy"', html)
+            self.assertTrue({"lumi-panel", "lumi-follow", "lumi-rest", "lumi-reset"} <= set(parser.ids))
 
     def test_reject_unexpected_output(self):
         with TemporaryDirectory() as tmp:

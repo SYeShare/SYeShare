@@ -84,6 +84,22 @@ def main():
             assert old != new
             js("document.getElementById('greet-button').click()")
             assert js("document.getElementById('lumi-message').textContent") != new
+            js("document.getElementById('lumi-panel').open=true")
+            js("document.querySelector('[data-lumi-mood=sleepy]').click()")
+            assert js("document.getElementById('companion-stage').dataset.mood") == "sleepy"
+            assert js("getComputedStyle(document.querySelector('.lumi-closed-eye')).display") != "none"
+            js("document.getElementById('character-button').click()")
+            assert js("document.getElementById('companion-stage').dataset.mood") == "happy"
+            js("document.querySelector('[data-lumi-mood=surprised]').click()")
+            assert js("getComputedStyle(document.querySelector('.lumi-mouth-surprised')).display") != "none"
+            if js("document.documentElement.dataset.motion") == "off":
+                js("document.getElementById('motion-toggle').click()")
+            js("document.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:20,clientY:30}))")
+            pause()
+            assert js("document.querySelector('.lumi-pupil').getAttribute('transform')") not in (None, "", "translate(0.00 0.00)")
+            js("document.getElementById('lumi-follow').click()")
+            assert js("document.querySelector('.lumi-pupil').hasAttribute('transform')") is False
+            js("document.getElementById('lumi-rest').click()")
             if js("document.documentElement.dataset.motion") != "off":
                 js("document.getElementById('motion-toggle').click()")
             assert js("document.getElementById('motion-toggle').getAttribute('aria-pressed')") == "true"
@@ -91,11 +107,28 @@ def main():
             load()
             assert js("document.documentElement.dataset.theme") == after
             assert js("document.documentElement.dataset.motion") == "off"
+            assert js("document.getElementById('lumi-follow').checked") is False
+            assert js("document.getElementById('lumi-rest').checked") is False
+            js("document.getElementById('lumi-panel').open=true")
+            js("document.getElementById('lumi-reset').click()")
+            assert js("document.getElementById('lumi-follow').checked") is True
+            assert js("document.getElementById('lumi-rest').checked") is True
+            assert js("document.getElementById('companion-stage').dataset.mood") == "normal"
             view.resize(390, 844)
             pause()
             mobile = json.loads(js("""JSON.stringify({width:innerWidth,scroll:document.documentElement.scrollWidth,columns:getComputedStyle(document.querySelector('.hero')).gridTemplateColumns,projects:getComputedStyle(document.querySelector('.project-grid')).gridTemplateColumns})"""))
             assert mobile["width"] == 390 and mobile["scroll"] <= mobile["width"], mobile
             assert len(mobile["columns"].split()) == 1 and len(mobile["projects"].split()) == 1, mobile
+            assert js("document.getElementById('lumi-panel').open") is True
+            js("document.querySelector('[data-lumi-mood=focused]').click()")
+            assert js("getComputedStyle(document.querySelector('.lumi-mouth-focused')).display") != "none"
+            assert js("document.documentElement.scrollWidth <= innerWidth") is True
+            # Wait for the actual production idle timeout, including while motion is paused.
+            js("document.getElementById('lumi-reset').click()")
+            pause(26000)
+            assert js("document.getElementById('companion-stage').dataset.mood") == "sleepy"
+            js("document.getElementById('character-button').click()")
+            assert js("document.getElementById('companion-stage').dataset.mood") == "happy"
             print("Desktop:", desktop)
             print("Mobile:", mobile)
             print("Browser smoke: theme, persistence, motion, Lumi interaction, project subpath and assets PASS")

@@ -37,19 +37,5 @@
   });
   themeQuery.addEventListener("change", e => { if (!savedTheme) setTheme(e.matches ? "light" : "dark"); });
   motionQuery.addEventListener("change", e => { if (!savedMotion) setMotion(e.matches); });
-  const messages = [
-    "你好，旅人！今天想创造什么？",
-    "愿今天的编译一次通过 ✧",
-    "写代码也别忘了偶尔休息一下。",
-    "每一次小小的进步，都是新的星光。",
-    "新的任务已解锁：保持好奇心！",
-    "また会いましょう。期待下一次冒险。"
-  ];
-  let index = 0;
-  function greet() {
-    index = (index + 1) % messages.length;
-    document.getElementById("lumi-message").textContent = messages[index];
-  }
-  document.getElementById("character-button").addEventListener("click", greet);
-  document.getElementById("greet-button").addEventListener("click", greet);
+
 })();

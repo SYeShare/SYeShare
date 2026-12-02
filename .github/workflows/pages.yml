@@ -7,6 +7,8 @@ on:
       - 'assets/lumi/avatar.png'
       - 'assets/generated/**'
       - 'scripts/build_site.py'
+      - 'scripts/lumi_rig.py'
+      - 'scripts/generate_lumi.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
   workflow_run:

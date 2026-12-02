@@ -100,6 +100,37 @@ h1{font-size:clamp(32px,4.5vw,58px);line-height:1.24;margin:18px 0 22px;letter-s
 .farewell p:not(.eyebrow){color:var(--soft);margin:12px 0 22px}
 .site-footer{max-width:1160px;margin:auto;padding:18px 24px 32px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 .noscript{padding:10px;text-align:center;color:var(--soft)}
+
+/* Lumi 2D rig: CSS motion can be globally disabled; facial states stay usable. */
+.character-button .lumi-rig{display:block;width:100%;height:auto;border-radius:50%;box-shadow:0 10px 45px #17132744;overflow:hidden}
+.character-button:hover .lumi-rig{box-shadow:0 0 24px #9d85ee66}
+.lumi-eye{transform-box:fill-box;transform-origin:center;animation:lumi-blink 6.7s infinite}
+@keyframes lumi-blink{0%,85%,91%,100%{transform:scaleY(1)}88%{transform:scaleY(.06)}}
+.lumi-closed-eye,.lumi-mouth-happy,.lumi-mouth-surprised,.lumi-mouth-focused,.lumi-mouth-sleepy{display:none}
+.companion-stage[data-mood="sleepy"] .lumi-eye{display:none}
+.companion-stage[data-mood="sleepy"] .lumi-closed-eye{display:inline}
+.companion-stage:not([data-mood="normal"]) .lumi-mouth-normal{display:none}
+.companion-stage[data-mood="happy"] .lumi-mouth-happy,.companion-stage[data-mood="surprised"] .lumi-mouth-surprised,.companion-stage[data-mood="focused"] .lumi-mouth-focused,.companion-stage[data-mood="sleepy"] .lumi-mouth-sleepy{display:inline}
+.companion-stage[data-mood="surprised"] .lumi-eye{animation:none;transform:scaleY(1.12)}
+.companion-stage[data-mood="focused"] .lumi-eye{animation:none;transform:scaleY(.82)}
+.companion-stage[data-mood="sleepy"] .character-button{animation-duration:8s}
+.lumi-state{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:20px;padding:1px 9px;color:var(--accent);font-size:12px;align-self:center}
+.lumi-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.lumi-effects{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#b59dfb}
+.lumi-effects i{position:absolute;left:50%;top:22%;font-size:26px;font-style:normal;opacity:0}
+.lumi-effects i:nth-child(1){--dx:-105px;--dy:-50px}.lumi-effects i:nth-child(2){--dx:97px;--dy:-45px}.lumi-effects i:nth-child(3){--dx:55px;--dy:55px}
+.lumi-effects.burst i{animation:lumi-burst .8s ease-out}
+@keyframes lumi-burst{0%{opacity:0;transform:translate(0,0) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.1)}}
+.lumi-panel{width:100%;margin-top:13px;position:relative;z-index:1;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--panel)}
+.lumi-panel summary{cursor:pointer;font-weight:650;font-size:13px;color:var(--purple)}
+.lumi-panel p{margin:8px 0;color:var(--soft);font-size:12px}
+.lumi-moods{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+.lumi-panel button{background:var(--panel-soft);color:var(--soft);border:1px solid var(--line);border-radius:7px;padding:4px 10px;font-size:12px}
+.lumi-panel button[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+.lumi-settings{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:12px;color:var(--soft)}
+.lumi-settings label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.lumi-settings input{accent-color:var(--purple);width:15px;height:15px}
+.speech p{min-height:50px}
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion="on"]),:root:not([data-motion="on"]) *,:root:not([data-motion="on"]) *::before,:root:not([data-motion="on"]) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.hero{gap:24px;padding-top:54px;padding-bottom:48px}.companion-stage{min-height:370px}.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-grid{grid-template-columns:1fr}}

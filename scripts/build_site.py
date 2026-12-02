@@ -5,12 +5,17 @@ import argparse
 import shutil
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
+try:
+    from .lumi_rig import render as render_lumi
+except ImportError:  # direct script invocation
+    from lumi_rig import render as render_lumi
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
     "site/index.html": "index.html",
     "site/styles.css": "styles.css",
     "site/app.js": "app.js",
+    "site/lumi.js": "lumi.js",
     "assets/lumi/avatar.png": "assets/lumi/avatar.png",
     "assets/generated/developer-stats.svg": "assets/generated/developer-stats.svg",
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",
@@ -32,7 +37,14 @@ def build(out, root=ROOT):
     for src, dest in FILES.items():
         target = out / dest
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / src, target)
+        if src == "site/index.html":
+            template = (root / src).read_text(encoding="utf-8")
+            marker = "<!-- LUMI_RIG -->"
+            if template.count(marker) != 1:
+                raise ValueError("Expected one Lumi rig marker")
+            target.write_text(template.replace(marker, render_lumi()), encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(root / src, target)
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return out
 
