@@ -6,7 +6,8 @@
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="SYeShare 的数字工坊：C++、Qt、计算机视觉、AI 与原创角色 Lumi。">
   <title>SYeShare · Digital Atelier</title>
-  <link rel="icon" href="./assets/lumi/avatar.png" type="image/png">
+  <meta name="site-version" content="<!-- SITE_VERSION -->">
+  <link rel="icon" href="./assets/lumi/avatar.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
   <script src="./lumi.js" defer></script>
@@ -32,7 +33,7 @@
   <main id="main">
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// 007</span></div>
+        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// <!-- SITE_VERSION --></span></div>
         <h1 id="hero-title">在代码与幻想之间，<br><span class="gradient-text">构建自己的世界。</span></h1>
         <p class="hero-name">SYeShare <span>— Desktop Developer & AI Explorer</span></p>
         <p class="intro">从桌面应用、工业视觉到 AI 角色与自动化工具。让技术解决真实问题，也给想象力留一个位置。</p>
@@ -107,7 +108,7 @@ Ready to build something new.</pre></article>
       <a class="primary" href="https://github.com/SYeShare">访问 GitHub ↗</a>
     </section>
   </main>
-  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v0.7.0</span><a href="#home">返回顶部 ↑</a></footer>
+  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v<!-- SITE_VERSION --> · <a href="https://github.com/SYeShare/SYeShare/blob/main/CHANGELOG.md">更新日志</a></span><a href="#home">返回顶部 ↑</a></footer>
   <dialog id="lumi-chat" class="chat-dialog" aria-labelledby="chat-title">
     <div class="chat-header"><div><p class="eyebrow">LUMI / LOCAL COMPANION</p><h2 id="chat-title">与 Lumi 对话</h2><p id="chat-greeting"></p><p id="chat-mood" class="chat-mood">角色状态：待机</p></div><button id="chat-close" class="control" type="button" aria-label="关闭聊天">×</button></div>
     <p class="chat-notice">本地规则回复，非在线 AI；消息不会上传。请勿输入密码或敏感信息。</p>

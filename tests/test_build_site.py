@@ -41,6 +41,11 @@ class SiteTests(unittest.TestCase):
             self.assertTrue({"lumi-panel", "lumi-follow", "lumi-rest", "lumi-reset"} <= set(parser.ids))
             self.assertTrue({"lumi-chat","chat-form","chat-settings","chat-log","chat-export","chat-clear"} <= set(parser.ids))
             self.assertTrue((out / "chat.js").is_file())
+            version=(b.ROOT/"VERSION").read_text(encoding="utf-8").strip()
+            self.assertIn(f'name="site-version" content="{version}"',html)
+            self.assertNotIn("<!-- SITE_VERSION -->",html)
+            self.assertIn('href="./assets/lumi/avatar.svg"',html)
+            self.assertLess((out/"assets/generated/contribution-city.svg").stat().st_size, (b.ROOT/"assets/generated/contribution-city.svg").stat().st_size)
 
     def test_reject_unexpected_output(self):
         with TemporaryDirectory() as tmp:
@@ -53,6 +58,8 @@ class SiteTests(unittest.TestCase):
     def test_no_source_overwrite(self):
         with self.assertRaises(ValueError):
             b.build(b.ROOT)
+        with self.assertRaises(ValueError):
+            b.build(b.ROOT / "assets" / "nested-preview")
 
 if __name__ == "__main__":
     unittest.main()

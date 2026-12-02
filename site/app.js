@@ -25,6 +25,12 @@
     motionButton.textContent = off ? "▷" : "Ⅱ";
     motionButton.title = motionButton.getAttribute("aria-label");
   }
+  function updateVisibility() { root.dataset.pageHidden = String(document.hidden); }
+  document.addEventListener("visibilitychange",updateVisibility);
+  updateVisibility();
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(entries => { root.dataset.heroVisible=String(entries[0].isIntersecting); }).observe(document.getElementById("home"));
+  }
   setTheme(savedTheme === "light" || savedTheme === "dark" ? savedTheme : themeQuery.matches ? "light" : "dark");
   setMotion(savedMotion === "off" || (savedMotion !== "on" && motionQuery.matches));
   themeButton.addEventListener("click", () => {

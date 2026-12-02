@@ -3,14 +3,19 @@
 from pathlib import Path
 import argparse
 import shutil
+import re
+import webbrowser
+from threading import Timer
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 try:
     from .lumi_rig import render as render_lumi
     from .project_cards import render as render_projects
+    from .compact_city import compact_city
 except ImportError:  # direct script invocation
     from lumi_rig import render as render_lumi
     from project_cards import render as render_projects
+    from compact_city import compact_city
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -21,6 +26,7 @@ FILES = {
     "site/projects.js": "projects.js",
     "site/chat.js": "chat.js",
     "assets/lumi/avatar.png": "assets/lumi/avatar.png",
+    "assets/lumi/avatar.svg": "assets/lumi/avatar.svg",
     "assets/generated/developer-stats.svg": "assets/generated/developer-stats.svg",
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",
 }
@@ -28,8 +34,11 @@ FILES = {
 def build(out, root=ROOT):
     out = Path(out).resolve()
     root = Path(root).resolve()
-    if out == root or out in root.parents or out == root / "site":
-        raise ValueError("Refusing to build over project sources")
+    if out == root or out in root.parents or (out.is_relative_to(root) and not out.is_relative_to(root / ".build")):
+        raise ValueError("Refusing to build over project sources; use .build or an external output")
+    version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError("Invalid site VERSION")
     cards, media = render_projects(root)
     files = {**FILES, **media}
     allowed = set(files.values()) | {".nojekyll"}
@@ -50,7 +59,11 @@ def build(out, root=ROOT):
                 raise ValueError("Expected one Lumi rig marker")
             if template.count("<!-- PROJECT_CARDS -->") != 1:
                 raise ValueError("Expected one project cards marker")
-            target.write_text(template.replace(marker, render_lumi()).replace("<!-- PROJECT_CARDS -->", cards), encoding="utf-8", newline="\n")
+            if template.count("<!-- SITE_VERSION -->") != 3:
+                raise ValueError("Expected three version markers")
+            target.write_text(template.replace(marker, render_lumi()).replace("<!-- PROJECT_CARDS -->", cards).replace("<!-- SITE_VERSION -->", version), encoding="utf-8", newline="\n")
+        elif src == "assets/generated/contribution-city.svg":
+            target.write_text(compact_city((root / src).read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
         else:
             shutil.copyfile(root / src, target)
     (out / ".nojekyll").write_text("", encoding="utf-8")
@@ -60,14 +73,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / ".build" / "site")
     parser.add_argument("--serve", action="store_true", help="Serve the built site on localhost only")
+    parser.add_argument("--open-browser", action="store_true", help="Open the local URL after binding")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
+    if args.open_browser and not args.serve:
+        parser.error("--open-browser requires --serve")
     out = build(args.out)
     print(f"Built {sum(p.is_file() for p in out.rglob('*'))} files: {out}", flush=True)
     if args.serve:
         handler = partial(SimpleHTTPRequestHandler, directory=str(out))
         with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
-            print(f"Preview: http://127.0.0.1:{args.port}/ (Ctrl+C to stop)", flush=True)
+            print(f"Preview: http://127.0.0.1:{server.server_port}/ (Ctrl+C to stop)", flush=True)
+            if args.open_browser:
+                opener = Timer(0.2, webbrowser.open, args=(f"http://127.0.0.1:{server.server_port}/",))
+                opener.daemon = True
+                opener.start()
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

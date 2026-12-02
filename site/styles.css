@@ -176,7 +176,34 @@ h1{font-size:clamp(32px,4.5vw,58px);line-height:1.24;margin:18px 0 22px;letter-s
 .chat-footer{justify-content:flex-end}.chat-footer span{margin-right:auto;flex:1 1 160px;color:var(--muted);font-size:11px}
 .chat-confirm{border:1px solid var(--purple);padding:8px;border-radius:8px;font-size:12px}
 @media(max-width:640px){.chat-dialog{padding:12px}.chat-log{height:clamp(130px,27vh,240px)}.chat-message{max-width:95%}}
+
+/* Performance and small-screen layout */
+:root[data-page-hidden="true"] .atmosphere *, :root[data-page-hidden="true"] .companion-stage *,
+.companion-stage[data-visible="false"] .character-button,.companion-stage[data-visible="false"] .lumi-eye,
+.companion-stage[data-visible="false"] .lumi-effects i{animation-play-state:paused!important}
+:root[data-hero-visible="false"] .atmosphere *{animation-play-state:paused!important}
+.orb{filter:none;background:radial-gradient(circle,var(--orb-color),transparent 68%)}
+.orb-a{--orb-color:#9972ff}.orb-b{--orb-color:#30c8e4}
+.chat-message{flex-shrink:0;overflow-wrap:anywhere}
+.chat-dialog[open]{overscroll-behavior:contain;max-height:calc(100dvh - 24px)}
+.chat-header{position:sticky;top:-18px;background:var(--panel);z-index:2;padding:4px 0 8px}
+.chat-header p{margin:0;color:var(--soft);font-size:13px}
+.chat-form{position:sticky;bottom:0;background:var(--panel);padding:6px 0;z-index:1}
+.chat-form input{font-size:16px!important}
+.chat-dialog button{min-height:36px}
+.site-header nav a{padding:5px 0}
+@media(max-width:640px){
+ .site-header{backdrop-filter:none;gap:6px;padding:8px 12px}
+ .site-header nav{gap:0;justify-content:space-around;padding-top:4px}
+ .site-header nav a{min-height:34px;display:flex;align-items:center;justify-content:center;flex:1}
+ .control{width:40px;height:40px}.brand{gap:5px;font-size:13px}.brand-mark{width:28px;height:28px}
+ .controls{gap:5px}.orb{animation:none}.meteor.second{display:none}
+ .chat-dialog[open]{width:calc(100% - 12px);max-height:calc(100dvh - 12px);margin:auto}
+ .chat-header{top:-12px}.chat-log{height:clamp(120px,28dvh,250px)}
+ .chat-dialog button{min-height:40px}
+}
+@media(max-width:340px){.site-header{padding-inline:8px}.hero h1{font-size:30px}.companion-stage{padding-inline:12px}.chat-dialog{padding:8px}}
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion="on"]),:root:not([data-motion="on"]) *,:root:not([data-motion="on"]) *::before,:root:not([data-motion="on"]) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.hero{gap:24px;padding-top:54px;padding-bottom:48px}.companion-stage{min-height:370px}.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-grid{grid-template-columns:1fr}}
-@media(max-width:640px){html{scroll-padding-top:105px}.site-header{padding:12px 16px;gap:8px;flex-wrap:wrap}.site-header nav{order:3;width:100%;justify-content:center;gap:30px;padding-top:7px;border-top:1px solid var(--line)}main{padding:0 16px}.hero{grid-template-columns:1fr;min-height:0;padding:44px 0 30px;gap:28px}.hero-name span{display:block;margin-top:3px}.companion-stage{min-height:370px}.section{padding:24px 0 32px}.section-heading{align-items:flex-start;flex-direction:column;gap:6px}.about-grid,.project-grid,.data-grid{grid-template-columns:1fr}.project,.skill-panel{padding:18px}.site-footer{padding:18px 16px}.farewell{padding:35px 0 48px}}
+@media(max-width:640px){html{scroll-padding-top:105px}.site-header{flex-wrap:wrap}.site-header nav{order:3;width:100%;border-top:1px solid var(--line)}main{padding:0 16px}.hero{grid-template-columns:1fr;min-height:0;padding:44px 0 30px;gap:28px}.hero-name span{display:block;margin-top:3px}.companion-stage{min-height:370px}.section{padding:24px 0 32px}.section-heading{align-items:flex-start;flex-direction:column;gap:6px}.about-grid,.project-grid,.data-grid{grid-template-columns:1fr}.project,.skill-panel{padding:18px}.site-footer{padding:18px 16px}.farewell{padding:35px 0 48px}}

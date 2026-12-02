@@ -50,25 +50,39 @@
     if(prefs.save) status(write(HISTORY,messages)?"记录已保存至当前浏览器":"保存失败；记录仅在本次页面有效");
     else status(remove(HISTORY)?"记录仅保留在本次页面":"无法确认旧记录已删除，请检查浏览器站点数据");
   }
-  function render() {
-    log.replaceChildren();
-    if (!messages.length) {
-      const empty=document.createElement("p"); empty.className="chat-empty";empty.textContent="还没有聊天记录，发送消息开始吧。";log.append(empty);
-    }
-    messages.forEach(m=>{
-      const row=document.createElement("article"); row.className="chat-message chat-"+m.role;
-      const meta=document.createElement("small"); meta.textContent=(m.role==="lumi"?"Lumi":prefs.nickname)+" · "+new Date(m.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
-      const text=document.createElement("p"); text.textContent=m.text;
-      row.append(meta,text); log.append(row);
-    });
+  const timeFormat = new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"});
+  function rowFor(m) {
+    const row=document.createElement("article"); row.className="chat-message chat-"+m.role;
+    const meta=document.createElement("small"); meta.textContent=(m.role==="lumi"?"Lumi":prefs.nickname)+" · "+timeFormat.format(new Date(m.at));
+    const text=document.createElement("p"); text.textContent=m.text;
+    row.append(meta,text); return row;
+  }
+  function updateControls() {
     log.scrollTop=log.scrollHeight;
     $("chat-export").disabled=$("chat-clear").disabled=!messages.length;
+  }
+  function render() {
+    const fragment=document.createDocumentFragment();
+    if (!messages.length) {
+      const empty=document.createElement("p"); empty.className="chat-empty";empty.textContent="还没有聊天记录，发送消息开始吧。";fragment.append(empty);
+    } else messages.forEach(m=>fragment.append(rowFor(m)));
+    log.replaceChildren(fragment);
+    updateControls();
+  }
+  function appendMessages(pair) {
+    const placeholder=log.querySelector(".chat-empty"); if(placeholder)placeholder.remove();
+    const fragment=document.createDocumentFragment();
+    pair.forEach(m=>fragment.append(rowFor(m)));
+    log.append(fragment);
+    while(log.childElementCount>LIMIT)log.firstElementChild.remove();
+    updateControls();
   }
   function add(text) {
     text=short(text,500);if(!text)return;
     const result=reply(text), at=new Date().toISOString();
-    messages.push({role:"user",text,at},{role:"lumi",text:result.text,at});
-    messages=messages.slice(-LIMIT); render(); persist();
+    const pair=[{role:"user",text,at},{role:"lumi",text:result.text,at}];
+    messages.push(...pair);
+    messages=messages.slice(-LIMIT); appendMessages(pair); persist();
     document.dispatchEvent(new CustomEvent("lumi:chat-reply",{detail:result}));
     $("chat-mood").textContent="角色状态："+moodNames[result.mood];
     input.value="";input.focus();
@@ -91,6 +105,8 @@
   open.addEventListener("click",()=>{
     $("chat-greeting").textContent=greeting();
     $("chat-mood").textContent="角色状态："+(moodNames[$("companion-stage").dataset.mood]||moodNames.normal);
+    if(modal.open)return;
+    if(typeof modal.showModal!=="function"){status("浏览器不支持聊天弹窗，请升级浏览器");return;}
     modal.showModal();render();input.focus();
   });
   $("chat-close").addEventListener("click",()=>modal.close());
@@ -111,5 +127,6 @@
   });
   const stage = $("companion-stage");
   new MutationObserver(()=>{ $("chat-mood").textContent="角色状态："+(moodNames[stage.dataset.mood]||moodNames.normal); }).observe(stage,{attributes:true,attributeFilter:["data-mood"]});
-  fill();render();persist();open.hidden=false;
+  fill();render();persist();
+  if(typeof modal.showModal==="function")open.hidden=false;
 })();

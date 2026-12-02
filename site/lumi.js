@@ -103,7 +103,7 @@
     if (!result || !Object.hasOwn(labels,result.mood) || typeof result.text!=="string") return;
     manualSleep=false;setMood(result.mood,result.text);sparkle();schedule();
   });
-  function canTrack() { return follow.checked && motionAllowed() && mood !== "sleepy" && !document.hidden; }
+  function canTrack() { return follow.checked && motionAllowed() && mood !== "sleepy" && !document.hidden && stage.dataset.visible !== "false" && !document.getElementById("lumi-chat").open; }
   function look() {
     frame = 0;
     if (!point || !canTrack()) return;
@@ -132,7 +132,10 @@
   }).observe(root,{attributes:true,attributeFilter:["data-motion"]});
   reduce.addEventListener("change",() => { if (!motionAllowed()) resetEyes(); });
   if ("IntersectionObserver" in window) new IntersectionObserver(entries => {
+    stage.dataset.visible=String(entries[0].isIntersecting);
     if (!entries[0].isIntersecting) resetEyes();
   }).observe(rig);
+  document.getElementById("lumi-chat").addEventListener("close",resetEyes);
+  document.getElementById("lumi-chat-open").addEventListener("click",resetEyes);
   setMood("normal",reactions.normal); schedule();
 })();
