@@ -43,22 +43,38 @@ $ whoami
 | ⚙️ Automation | Python / developer utilities |
 | 🤖 AI exploration | LLM applications / virtual characters |
 
+## ✦ Project world / 项目空间
+
+| Project | Focus |
+| --- | --- |
+| [ToolsProject](https://github.com/SYeShare/ToolsProject) | Desktop utilities / 开发工具与自动化 |
+| [dsh-typing-insight](https://github.com/SYeShare/dsh-typing-insight) | JavaScript project / 打字相关探索 |
+| [Learning](https://github.com/SYeShare/Learning) | C++ learning / 学习与实验 |
+
 ## ✦ Activity / 代码轨迹
 
-[查看公开仓库与项目 →](https://github.com/SYeShare?tab=repositories) · [贡献动画生成记录 →](https://github.com/SYeShare/SYeShare/actions/workflows/snake.yml)
+<img src="./assets/generated/developer-stats.svg" alt="公开仓库、获得的 Star、活跃天数与语言字节占比" width="100%" />
 
-<!-- After the first successful workflow, embed both SVGs from the output branch:
+### Contribution snake / 贪吃蛇
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SYeShare/SYeShare/output/github-contribution-grid-snake-dark.svg">
-  <img alt="GitHub contribution snake" src="https://raw.githubusercontent.com/SYeShare/SYeShare/output/github-contribution-grid-snake.svg">
+  <img alt="GitHub contribution snake" src="https://raw.githubusercontent.com/SYeShare/SYeShare/output/github-contribution-grid-snake.svg" width="100%">
 </picture>
--->
+
+<img src="./assets/generated/contribution-city.svg" alt="3D 贡献城市：高度对应日历活跃等级而非提交次数" width="100%" />
+
+<sub>基于公开仓库及 GitHub 贡献日历，定期更新；语言统计排除 Fork、归档仓库及本主页仓库。贡献活跃天数并非提交次数。</sub>
+
+[查看公开仓库与项目 →](https://github.com/SYeShare?tab=repositories) · [动画与数据更新记录 →](https://github.com/SYeShare/SYeShare/actions/workflows/snake.yml)
 
 ---
 
 <div align="center">
 
 **Code × Imagination**
+
+<img src="./assets/pixel-companion.svg" alt="原创二次元像素助手" width="100%" />
 
 また会いましょう ✧ See you in the next dimension.
 
