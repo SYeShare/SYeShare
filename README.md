@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="./assets/cyber-anime-banner.svg" alt="SYeShare — Digital Atelier" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/lumi/banner-dark.svg">
+    <img src="./assets/lumi/banner-light.svg" alt="SYeShare — Lumi's Digital Atelier" width="100%" />
+  </picture>
 
   ### ✦ 在代码与幻想之间，构建自己的世界 ✦
 
@@ -8,6 +11,17 @@
   [![GitHub](https://img.shields.io/badge/GitHub-SYeShare-8b5cf6?style=flat-square&logo=github&logoColor=white)](https://github.com/SYeShare)
   [![Email](https://img.shields.io/badge/Contact-Email-0891b2?style=flat-square&logo=maildotru&logoColor=white)](mailto:su1163408001@163.com)
 </div>
+
+## ✦ Lumi / 今日的问候
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/generated/greeting-dark.svg">
+    <img src="./assets/generated/greeting-light.svg" alt="Lumi's daily greeting" width="100%" />
+  </picture>
+</div>
+
+<sub>原创角色 Lumi · ルミ · Code Companion — 每日 UTC 日期决定一条问候，随自动任务更新。</sub>
 
 ## ✦ About me / 开发者档案
 
