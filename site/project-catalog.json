@@ -1,0 +1,23 @@
+[
+  {
+    "repo": "ToolsProject",
+    "title": "ToolsProject",
+    "category": "desktop",
+    "summary": "桌面工具、开发辅助与自动化实践。",
+    "screenshots": []
+  },
+  {
+    "repo": "dsh-typing-insight",
+    "title": "dsh-typing-insight",
+    "category": "web",
+    "summary": "打字相关的 JavaScript 项目与探索。",
+    "screenshots": []
+  },
+  {
+    "repo": "Learning",
+    "title": "Learning",
+    "category": "learning",
+    "summary": "编程学习、技术积累与实验记录。",
+    "screenshots": []
+  }
+]

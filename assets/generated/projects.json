@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "repo": "ToolsProject",
+      "language": "Python",
+      "languages": [
+        "Python",
+        "TypeScript",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Batchfile",
+        "PowerShell",
+        "C#"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "updated": "2026-12-02",
+      "archived": false,
+      "releases": []
+    },
+    {
+      "repo": "dsh-typing-insight",
+      "language": "JavaScript",
+      "languages": [
+        "JavaScript",
+        "C#",
+        "PowerShell",
+        "HTML"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "updated": "2026-08-28",
+      "archived": false,
+      "releases": []
+    },
+    {
+      "repo": "Learning",
+      "language": "C++",
+      "languages": [
+        "C++",
+        "C",
+        "Batchfile",
+        "Makefile",
+        "Python"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "updated": "2020-12-14",
+      "archived": false,
+      "releases": []
+    }
+  ]
+}

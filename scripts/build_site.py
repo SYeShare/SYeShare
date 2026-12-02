@@ -7,8 +7,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 try:
     from .lumi_rig import render as render_lumi
+    from .project_cards import render as render_projects
 except ImportError:  # direct script invocation
     from lumi_rig import render as render_lumi
+    from project_cards import render as render_projects
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -16,6 +18,7 @@ FILES = {
     "site/styles.css": "styles.css",
     "site/app.js": "app.js",
     "site/lumi.js": "lumi.js",
+    "site/projects.js": "projects.js",
     "assets/lumi/avatar.png": "assets/lumi/avatar.png",
     "assets/generated/developer-stats.svg": "assets/generated/developer-stats.svg",
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",
@@ -26,15 +29,17 @@ def build(out, root=ROOT):
     root = Path(root).resolve()
     if out == root or out in root.parents or out == root / "site":
         raise ValueError("Refusing to build over project sources")
-    allowed = set(FILES.values()) | {".nojekyll"}
+    cards, media = render_projects(root)
+    files = {**FILES, **media}
+    allowed = set(files.values()) | {".nojekyll"}
     if out.exists():
         unexpected = [p for p in out.rglob("*") if p.is_symlink() or (p.is_file() and p.relative_to(out).as_posix() not in allowed)]
         if unexpected:
             raise ValueError("Output contains unexpected files: " + ", ".join(str(p) for p in unexpected[:5]))
-    for src in FILES:
+    for src in files:
         if not (root / src).is_file():
             raise FileNotFoundError(src)
-    for src, dest in FILES.items():
+    for src, dest in files.items():
         target = out / dest
         target.parent.mkdir(parents=True, exist_ok=True)
         if src == "site/index.html":
@@ -42,7 +47,9 @@ def build(out, root=ROOT):
             marker = "<!-- LUMI_RIG -->"
             if template.count(marker) != 1:
                 raise ValueError("Expected one Lumi rig marker")
-            target.write_text(template.replace(marker, render_lumi()), encoding="utf-8", newline="\n")
+            if template.count("<!-- PROJECT_CARDS -->") != 1:
+                raise ValueError("Expected one project cards marker")
+            target.write_text(template.replace(marker, render_lumi()).replace("<!-- PROJECT_CARDS -->", cards), encoding="utf-8", newline="\n")
         else:
             shutil.copyfile(root / src, target)
     (out / ".nojekyll").write_text("", encoding="utf-8")
@@ -55,7 +62,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     out = build(args.out)
-    print(f"Built {len(FILES)+1} files: {out}", flush=True)
+    print(f"Built {sum(p.is_file() for p in out.rglob('*'))} files: {out}", flush=True)
     if args.serve:
         handler = partial(SimpleHTTPRequestHandler, directory=str(out))
         with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:

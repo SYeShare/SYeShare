@@ -9,6 +9,9 @@ on:
       - 'scripts/build_site.py'
       - 'scripts/lumi_rig.py'
       - 'scripts/generate_lumi.py'
+      - 'scripts/project_cards.py'
+      - 'scripts/sync_projects.py'
+      - 'assets/projects/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
   workflow_run:

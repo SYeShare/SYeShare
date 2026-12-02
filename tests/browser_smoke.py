@@ -74,6 +74,19 @@ def main():
             desktop = json.loads(js("""JSON.stringify({width:innerWidth,scroll:document.documentElement.scrollWidth,columns:getComputedStyle(document.querySelector('.hero')).gridTemplateColumns,images:[...document.images].map(i=>i.complete&&i.naturalWidth>0),title:document.title})"""))
             assert desktop["width"] >= 1400 and desktop["scroll"] <= desktop["width"], desktop
             assert len(desktop["columns"].split()) == 2 and all(desktop["images"]), desktop
+            assert js("document.querySelectorAll('[data-project]').length") == 3
+            js("document.getElementById('project-search').value='dsh-typing';document.getElementById('project-search').dispatchEvent(new Event('input'))")
+            assert js("document.querySelectorAll('[data-project]:not([hidden])').length") == 1
+            js("document.getElementById('project-category').value='desktop';document.getElementById('project-category').dispatchEvent(new Event('change'))")
+            assert js("document.getElementById('project-empty').hidden") is False
+            js("document.getElementById('project-reset').click()")
+            assert js("document.querySelectorAll('[data-project]:not([hidden])').length") == 3
+            js("document.getElementById('project-sort').value='name';document.getElementById('project-sort').dispatchEvent(new Event('change'))")
+            assert js("document.querySelector('[data-project]').dataset.name") == "dsh-typing-insight"
+            js("document.querySelector('.project-detail').open=true")
+            assert js("document.querySelector('.project-detail').open") is True
+            assert js("document.querySelector('.project-detail').textContent.includes('暂无公开 GitHub Release')") is True
+            js("document.getElementById('project-reset').click()")
             before = js("document.documentElement.dataset.theme")
             js("document.getElementById('theme-toggle').click()")
             after = js("document.documentElement.dataset.theme")
@@ -123,6 +136,9 @@ def main():
             js("document.querySelector('[data-lumi-mood=focused]').click()")
             assert js("getComputedStyle(document.querySelector('.lumi-mouth-focused')).display") != "none"
             assert js("document.documentElement.scrollWidth <= innerWidth") is True
+            js("document.querySelector('.project-detail').open=true")
+            assert js("document.documentElement.scrollWidth <= innerWidth") is True
+            assert js("document.getElementById('project-toolbar').hidden") is False
             # Wait for the actual production idle timeout, including while motion is paused.
             js("document.getElementById('lumi-reset').click()")
             pause(26000)

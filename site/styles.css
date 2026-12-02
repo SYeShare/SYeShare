@@ -131,6 +131,27 @@ h1{font-size:clamp(32px,4.5vw,58px);line-height:1.24;margin:18px 0 22px;letter-s
 .lumi-settings label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .lumi-settings input{accent-color:var(--purple);width:15px;height:15px}
 .speech p{min-height:50px}
+
+/* Curated portfolio */
+[hidden]{display:none!important}
+.project-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.project-toolbar label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--soft);min-width:0}
+.project-toolbar label:first-child{flex:1 1 200px}
+.project-toolbar input,.project-toolbar select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;max-width:100%}
+.project-toolbar button{padding:8px 14px}
+.project-count{margin:0 0 12px;color:var(--muted);font-size:12px}
+.project-grid{align-items:start}
+.project-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin:14px 0 10px;color:var(--muted);font-size:12px}
+.project-detail{border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+.project-detail summary{cursor:pointer;color:var(--accent);font-weight:650}
+.project-detail h4{margin:13px 0 5px;font-size:13px}
+.project-detail p{font-size:12px;margin:5px 0}
+.project-detail ul{padding-left:18px;margin:5px 0}
+.project-detail li span,.project-gallery figcaption{font-size:11px;color:var(--muted)}
+.project-gallery figure{margin:8px 0}
+.project-gallery img{width:100%;height:auto;border-radius:8px}
+.project-empty{padding:20px;color:var(--soft);text-align:center}
+@media(max-width:640px){.project-toolbar label:first-child{flex-basis:100%}.project-toolbar label{flex:1 1 120px}.project-toolbar button{flex:1 1 auto}}
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion="on"]),:root:not([data-motion="on"]) *,:root:not([data-motion="on"]) *::before,:root:not([data-motion="on"]) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.hero{gap:24px;padding-top:54px;padding-bottom:48px}.companion-stage{min-height:370px}.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-grid{grid-template-columns:1fr}}
