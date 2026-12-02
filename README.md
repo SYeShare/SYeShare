@@ -8,6 +8,8 @@
 
   **Desktop Application Developer · Computer Vision · AI Explorer**
 
+  [✦ Digital Atelier 独立站（启用 Pages 后访问）](https://syeshare.github.io/SYeShare/)
+
   [![GitHub](https://img.shields.io/badge/GitHub-SYeShare-8b5cf6?style=flat-square&logo=github&logoColor=white)](https://github.com/SYeShare)
   [![Email](https://img.shields.io/badge/Contact-Email-0891b2?style=flat-square&logo=maildotru&logoColor=white)](mailto:su1163408001@163.com)
 </div>
