@@ -98,6 +98,11 @@
     manualSleep = false; cursor = 0;
     resetEyes(); setMood("normal",reactions.normal); schedule();
   });
+  document.addEventListener("lumi:chat-reply",e=>{
+    const result=e.detail;
+    if (!result || !Object.hasOwn(labels,result.mood) || typeof result.text!=="string") return;
+    manualSleep=false;setMood(result.mood,result.text);sparkle();schedule();
+  });
   function canTrack() { return follow.checked && motionAllowed() && mood !== "sleepy" && !document.hidden; }
   function look() {
     frame = 0;

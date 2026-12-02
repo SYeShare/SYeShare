@@ -19,6 +19,7 @@ FILES = {
     "site/app.js": "app.js",
     "site/lumi.js": "lumi.js",
     "site/projects.js": "projects.js",
+    "site/chat.js": "chat.js",
     "assets/lumi/avatar.png": "assets/lumi/avatar.png",
     "assets/generated/developer-stats.svg": "assets/generated/developer-stats.svg",
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",

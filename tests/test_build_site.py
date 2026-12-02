@@ -39,6 +39,8 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(html.count('class="lumi-pupil"'), 2)
             self.assertIn('class="lumi-mouth-sleepy"', html)
             self.assertTrue({"lumi-panel", "lumi-follow", "lumi-rest", "lumi-reset"} <= set(parser.ids))
+            self.assertTrue({"lumi-chat","chat-form","chat-settings","chat-log","chat-export","chat-clear"} <= set(parser.ids))
+            self.assertTrue((out / "chat.js").is_file())
 
     def test_reject_unexpected_output(self):
         with TemporaryDirectory() as tmp:

@@ -11,6 +11,7 @@
   <script src="./app.js" defer></script>
   <script src="./lumi.js" defer></script>
   <script src="./projects.js" defer></script>
+  <script src="./chat.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要内容</a>
@@ -31,7 +32,7 @@
   <main id="main">
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// 006</span></div>
+        <div class="eyebrow"><span class="online-dot"></span> DIGITAL ATELIER <span class="muted">// 007</span></div>
         <h1 id="hero-title">在代码与幻想之间，<br><span class="gradient-text">构建自己的世界。</span></h1>
         <p class="hero-name">SYeShare <span>— Desktop Developer & AI Explorer</span></p>
         <p class="intro">从桌面应用、工业视觉到 AI 角色与自动化工具。让技术解决真实问题，也给想象力留一个位置。</p>
@@ -47,6 +48,7 @@
         </button>
         <div class="character-caption"><span class="eyebrow">CODE COMPANION</span><strong>Lumi <small>ルミ</small></strong><span id="lumi-state" class="lumi-state">待机</span><span>点击角色，与她打个招呼</span></div>
         <div class="speech" role="status" aria-live="polite"><span class="speech-label">LUMI <span aria-hidden="true">✧</span></span><p id="lumi-message">你好，旅人！今天想创造什么？</p><button id="greet-button" type="button">下一句 <span aria-hidden="true">→</span></button></div>
+        <button id="lumi-chat-open" class="secondary lumi-chat-open" type="button" hidden>✦ 与 Lumi 聊天</button>
         <details class="lumi-panel" id="lumi-panel">
           <summary>✦ Lumi 控制面板</summary>
           <p>选择表情，或让她跟随鼠标、自动休息。无需联网。</p>
@@ -105,7 +107,32 @@ Ready to build something new.</pre></article>
       <a class="primary" href="https://github.com/SYeShare">访问 GitHub ↗</a>
     </section>
   </main>
-  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v0.6.0</span><a href="#home">返回顶部 ↑</a></footer>
+  <footer class="site-footer"><span>© SYeShare · Digital Atelier</span><span>Original character: Lumi <span class="accent">✦</span> v0.7.0</span><a href="#home">返回顶部 ↑</a></footer>
+  <dialog id="lumi-chat" class="chat-dialog" aria-labelledby="chat-title">
+    <div class="chat-header"><div><p class="eyebrow">LUMI / LOCAL COMPANION</p><h2 id="chat-title">与 Lumi 对话</h2><p id="chat-greeting"></p><p id="chat-mood" class="chat-mood">角色状态：待机</p></div><button id="chat-close" class="control" type="button" aria-label="关闭聊天">×</button></div>
+    <p class="chat-notice">本地规则回复，非在线 AI；消息不会上传。请勿输入密码或敏感信息。</p>
+    <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="聊天记录" tabindex="0"></div>
+    <div class="chat-quick" role="group" aria-label="快捷话题">
+      <button type="button" data-chat-quick="你好">打招呼</button><button type="button" data-chat-quick="今天编译失败了">聊聊开发</button><button type="button" data-chat-quick="有点累">休息一下</button><button type="button" data-chat-quick="介绍项目">探索项目</button>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <label for="chat-input">消息（最多 500 字符）</label>
+      <div><input id="chat-input" maxlength="500" autocomplete="off" required placeholder="给 Lumi 发一条消息"><button class="primary" type="submit">发送</button></div>
+    </form>
+    <details id="chat-preferences" class="lumi-panel chat-preferences">
+      <summary>个性化设置</summary>
+      <form id="chat-settings">
+        <label>你的称呼<input id="chat-nickname" maxlength="24" placeholder="旅人" autocomplete="off"></label>
+        <label>角色风格<select id="chat-persona"><option value="warm">温柔伙伴</option><option value="energetic">活力助手</option><option value="focused">专注搭档</option></select></label>
+        <label>自定义欢迎语<input id="chat-welcome" maxlength="80" placeholder="留空使用时间问候"></label>
+        <label class="chat-check"><input id="chat-time" type="checkbox" checked> 根据本机时间问候</label>
+        <label class="chat-check"><input id="chat-save" type="checkbox"> 在此浏览器保留聊天记录</label>
+        <div class="chat-quick"><button type="submit">保存设置</button><button id="chat-reset-settings" type="button">恢复默认</button></div>
+      </form>
+    </details>
+    <div class="chat-footer"><span id="chat-status" role="status"></span><button id="chat-export" type="button">导出 JSON</button><button id="chat-clear" type="button">清空记录</button></div>
+    <div id="chat-confirm" class="chat-confirm" hidden><span>确定清空当前聊天及本地历史？</span><button id="chat-clear-yes" type="button">确认清空</button><button id="chat-clear-no" type="button">取消</button></div>
+  </dialog>
   <noscript><div class="noscript">JavaScript 已禁用；项目和数据仍可浏览，主题切换及角色互动不可用。</div></noscript>
 </body>
 </html>
