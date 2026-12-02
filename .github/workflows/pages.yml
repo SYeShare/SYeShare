@@ -9,6 +9,7 @@ on:
       - 'scripts/build_site.py'
       - 'scripts/compact_city.py'
       - 'VERSION'
+      - 'tests/test_*.py'
       - 'assets/lumi/avatar.svg'
       - 'scripts/lumi_rig.py'
       - 'scripts/generate_lumi.py'
@@ -42,6 +43,8 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: Validate source and publishing allowlist
+        run: python3 -B -m unittest discover -s tests -v
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Build static site

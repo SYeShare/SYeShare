@@ -20,7 +20,7 @@
   function history(raw) {
     return Array.isArray(raw) ? raw.slice(-LIMIT).filter(m=>m && ["user","lumi"].includes(m.role) &&
       typeof m.text==="string" && typeof m.at==="string" && !Number.isNaN(Date.parse(m.at)))
-      .map(m=>({role:m.role,text:m.text.slice(0,600),at:m.at.slice(0,40)})) : [];
+      .map(m=>({role:m.role,text:m.text.slice(0,600),at:new Date(m.at).toISOString()})) : [];
   }
   let messages = prefs.save ? history(read(HISTORY)) : [];
   if (!prefs.save) remove(HISTORY);
@@ -93,8 +93,10 @@
     $("chat-greeting").textContent=greeting();
   }
   function saveSettings(next) {
-    prefs=normalize(next);fill();render();persist();
-    if(!write(SETTINGS,prefs))status("设置未能保存，当前页面仍可使用");
+    prefs=normalize(next);fill();render();
+    const saved=write(SETTINGS,prefs);
+    persist();
+    if(!saved)status("设置未能保存，当前页面仍可使用");
   }
   $("chat-settings").addEventListener("submit",e=>{
     e.preventDefault();saveSettings({nickname:$("chat-nickname").value,persona:$("chat-persona").value,welcome:$("chat-welcome").value,time:$("chat-time").checked,save:$("chat-save").checked});
@@ -127,6 +129,19 @@
   });
   const stage = $("companion-stage");
   new MutationObserver(()=>{ $("chat-mood").textContent="角色状态："+(moodNames[stage.dataset.mood]||moodNames.normal); }).observe(stage,{attributes:true,attributeFilter:["data-mood"]});
-  fill();render();persist();
+  // Synchronize saved state between tabs. Do not write in response to storage events.
+  window.addEventListener("storage",e=>{
+    if(e.key!==null && e.key!==SETTINGS && e.key!==HISTORY)return;
+    const previous=prefs.save;
+    prefs=normalize(read(SETTINGS));
+    if(prefs.save) messages=history(read(HISTORY));
+    else if(previous && e.key===null) messages=[];
+    if(e.key!==HISTORY)fill();
+    render();
+    status(prefs.save?"已同步此浏览器中的聊天记录":"记录仅保留在本次页面");
+  });
+  fill();render();
+  if(prefs.save)status("已读取此浏览器中的聊天记录");
+  else status("记录仅保留在本次页面");
   if(typeof modal.showModal==="function")open.hidden=false;
 })();

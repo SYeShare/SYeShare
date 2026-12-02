@@ -41,7 +41,7 @@
     pupils.forEach(p => p.removeAttribute("transform"));
   }
   function setMood(value, text) {
-    mood = Object.hasOwn(labels,value) ? value : "normal";
+    mood = Object.prototype.hasOwnProperty.call(labels,value) ? value : "normal";
     stage.dataset.mood = mood;
     status.textContent = labels[mood];
     moods.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lumiMood === mood)));
@@ -100,7 +100,7 @@
   });
   document.addEventListener("lumi:chat-reply",e=>{
     const result=e.detail;
-    if (!result || !Object.hasOwn(labels,result.mood) || typeof result.text!=="string") return;
+    if (!result || !Object.prototype.hasOwnProperty.call(labels,result.mood) || typeof result.text!=="string") return;
     manualSleep=false;setMood(result.mood,result.text);sparkle();schedule();
   });
   function canTrack() { return follow.checked && motionAllowed() && mood !== "sleepy" && !document.hidden && stage.dataset.visible !== "false" && !document.getElementById("lumi-chat").open; }
@@ -130,7 +130,9 @@
   new MutationObserver(() => {
     if (!motionAllowed()) { resetEyes(); effects.classList.remove("burst"); }
   }).observe(root,{attributes:true,attributeFilter:["data-motion"]});
-  reduce.addEventListener("change",() => { if (!motionAllowed()) resetEyes(); });
+  const onReduce=()=>{if(!motionAllowed())resetEyes();};
+  if(reduce.addEventListener)reduce.addEventListener("change",onReduce);
+  else if(reduce.addListener)reduce.addListener(onReduce);
   if ("IntersectionObserver" in window) new IntersectionObserver(entries => {
     stage.dataset.visible=String(entries[0].isIntersecting);
     if (!entries[0].isIntersecting) resetEyes();

@@ -32,8 +32,11 @@ FILES = {
 }
 
 def build(out, root=ROOT):
-    out = Path(out).resolve()
+    requested = Path(out).absolute()
+    out = requested.resolve()
     root = Path(root).resolve()
+    if requested.is_relative_to(root) and not out.is_relative_to(root / ".build") and requested.is_relative_to(root / ".build"):
+        raise ValueError("Build output escapes .build through a link")
     if out == root or out in root.parents or (out.is_relative_to(root) and not out.is_relative_to(root / ".build")):
         raise ValueError("Refusing to build over project sources; use .build or an external output")
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
@@ -47,8 +50,11 @@ def build(out, root=ROOT):
         if unexpected:
             raise ValueError("Output contains unexpected files: " + ", ".join(str(p) for p in unexpected[:5]))
     for src in files:
-        if not (root / src).is_file():
+        source = root / src
+        if not source.is_file():
             raise FileNotFoundError(src)
+        if source.resolve() != source or not source.resolve().is_relative_to(root):
+            raise ValueError("Unsafe source path: " + src)
     for src, dest in files.items():
         target = out / dest
         target.parent.mkdir(parents=True, exist_ok=True)

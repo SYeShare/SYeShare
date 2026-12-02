@@ -90,11 +90,17 @@ CHECK = r"""
   check(doc.querySelectorAll(".chat-message").length===100,"reload history");
   check(get("chat-greeting").textContent==="Custom hello","reload prefs");
   check(get("lumi-chat").scrollWidth<=get("lumi-chat").clientWidth,"mobile dialog");
+  get("chat-clear").click();get("chat-clear-yes").click();await wait(100);
+  check(count()===0,"other tab clear sync");
+  get("chat-input").value="你好";get("chat-form").requestSubmit();await wait(100);
+  check(count()===2,"other tab message sync");
+  check(JSON.parse(localStorage.getItem("sye-chat-history-v1")).length===2,"no stale history resurrection");
   get("chat-save").checked=false;get("chat-settings").requestSubmit();
   check(localStorage.getItem("sye-chat-history-v1")===null,"disable persistence");
-  check(doc.querySelectorAll(".chat-message").length===100,"retain current");
+  check(doc.querySelectorAll(".chat-message").length===2,"retain current");
+  await wait(100);send("hello");check(localStorage.getItem("sye-chat-history-v1")===null,"other tab opt-out");
   get("chat-clear").click();get("chat-clear-no").click();
-  check(doc.querySelectorAll(".chat-message").length===100,"cancel clear");
+  check(doc.querySelectorAll(".chat-message").length===2,"cancel clear");
   get("chat-clear").click();get("chat-clear-yes").click();
   check(doc.querySelectorAll(".chat-message").length===0,"clear");
   get("chat-reset-settings").click();check(get("chat-nickname").value==="旅人","reset");
@@ -108,6 +114,14 @@ CHECK = r"""
     check(get("lumi-chat").scrollWidth<=get("lumi-chat").clientWidth,"dialog "+width);
     get("chat-close").click();
   }
+  localStorage.setItem("sye-chat-settings-v1",JSON.stringify({save:true}));
+  localStorage.setItem("sye-chat-history-v1",JSON.stringify([{role:"user",text:"bad",at:"invalid"},{role:"user",text:"valid",at:"2026-12-02T01:23:45Z"}]));
+  await wait(100);get("lumi-chat-open").click();
+  check(doc.querySelectorAll(".chat-message").length===1,"malformed history filter");
+  check(doc.querySelector(".chat-message p").textContent==="valid","valid history kept");
+  localStorage.setItem("sye-chat-history-v1","{invalid json");await wait(100);
+  check(doc.querySelectorAll(".chat-message").length===0,"invalid JSON recovery");
+  get("chat-reset-settings").click();get("chat-close").click();
   get("lumi-reset").click();
   await wait(26000);
   check(get("companion-stage").dataset.mood==="sleepy","25 second idle");
@@ -135,7 +149,7 @@ def main():
         thread=Thread(target=server.serve_forever,daemon=True);thread.start()
         try:
             result=subprocess.run([str(edge),"--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check",
-               "--disable-background-networking","--user-data-dir="+str(base/"edge-profile"),"--dump-dom","--virtual-time-budget=38000",
+               "--disable-background-networking","--user-data-dir="+str(base/"edge-profile"),"--dump-dom","--virtual-time-budget=42000",
                f"http://127.0.0.1:{server.server_port}/SYeShare/chat-check.html"],capture_output=True,timeout=25)
             data=result.stdout.decode("utf-8",errors="replace")
             if result.returncode or 'data-test-result="CHAT_PASS"' not in data:
@@ -143,7 +157,7 @@ def main():
                 print(re.findall(r'data-test-result="[^"]*"',data))
                 print(result.stderr.decode(errors="replace")[-1200:])
                 raise SystemExit("Edge chat check failed")
-            print("Edge regression PASS: chat, history limit, incremental DOM, export, 320/390/768/1440 layouts, visibility pause, themes, project filter, five moods, 25s idle/wake")
+            print("Edge regression PASS: chat, history limit, incremental DOM, export, 320/390/768/1440 layouts, visibility pause, themes, project filter, five moods, 25s idle/wake, cross-tab sync and malformed history")
         finally:
             server.shutdown();server.server_close();thread.join(timeout=2)
 if __name__=="__main__":

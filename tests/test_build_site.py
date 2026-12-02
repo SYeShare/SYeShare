@@ -24,7 +24,8 @@ class SiteTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             out = b.build(Path(tmp) / "site")
             found = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
-            self.assertEqual(found, set(b.FILES.values()) | {".nojekyll"})
+            _, media=b.render_projects(b.ROOT)
+            self.assertEqual(found, set(b.FILES.values()) | set(media.values()) | {".nojekyll"})
             parser = SiteParser()
             parser.feed((out / "index.html").read_text(encoding="utf-8"))
             self.assertTrue(parser.resources)
@@ -54,6 +55,23 @@ class SiteTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.build(out)
             self.assertEqual((out / "private.txt").read_text(encoding="utf-8"), "keep")
+
+    def test_refuse_linked_source(self):
+        import shutil
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            root=base/"source"
+            shutil.copytree(b.ROOT,root,ignore=shutil.ignore_patterns(".git",".build","__pycache__"))
+            target=base/"outside.js"
+            target.write_text("private data",encoding="utf-8")
+            asset=root/"site/app.js"
+            asset.unlink()
+            try:
+                asset.symlink_to(target)
+            except OSError:
+                self.skipTest("Symbolic link creation not permitted")
+            with self.assertRaisesRegex(ValueError,"Unsafe source"):
+                b.build(base/"out",root)
 
     def test_no_source_overwrite(self):
         with self.assertRaises(ValueError):

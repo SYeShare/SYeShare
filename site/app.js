@@ -11,6 +11,8 @@
   };
   let savedTheme = store.get("sye-theme");
   let savedMotion = store.get("sye-motion");
+  if (!["light","dark"].includes(savedTheme)) savedTheme=null;
+  if (!["on","off"].includes(savedMotion)) savedMotion=null;
   function setTheme(theme) {
     root.dataset.theme = theme;
     const light = theme === "light";
@@ -41,7 +43,11 @@
     savedMotion = root.dataset.motion === "off" ? "on" : "off";
     store.set("sye-motion", savedMotion); setMotion(savedMotion === "off");
   });
-  themeQuery.addEventListener("change", e => { if (!savedTheme) setTheme(e.matches ? "light" : "dark"); });
-  motionQuery.addEventListener("change", e => { if (!savedMotion) setMotion(e.matches); });
+  function watch(query,handler) {
+    if (query.addEventListener) query.addEventListener("change",handler);
+    else if (query.addListener) query.addListener(handler);
+  }
+  watch(themeQuery,e=>{ if(!savedTheme)setTheme(e.matches?"light":"dark"); });
+  watch(motionQuery,e=>{ if(!savedMotion)setMotion(e.matches); });
 
 })();
