@@ -15,26 +15,26 @@
 <text x="470" y="111" font-size="28" fill="#f4efff" font-weight="bold">0</text>
 <rect x="669" y="54" width="201" height="72" rx="9" fill="#201f36" stroke="#4e4269"/>
 <text x="683" y="76" font-size="12" fill="#c4b5fd" >Active days**</text>
-<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">5</text>
+<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">6</text>
 <text x="30" y="156" font-size="16" fill="#67e8f9" >02 / LANGUAGE MIX</text>
-<rect x="30.000" y="171" width="394.610" height="15" fill="#a78bfa"><title>C++: 47.0%</title></rect>
+<rect x="30.000" y="171" width="327.256" height="15" fill="#a78bfa"><title>C++: 39.0%</title></rect>
 <rect x="30" y="200" width="10" height="10" rx="2" fill="#a78bfa"/>
-<text x="47" y="210" font-size="13" fill="#e9e0ff" >C++  47.0%</text>
-<rect x="424.610" y="171" width="256.925" height="15" fill="#22d3ee"><title>Python: 30.6%</title></rect>
+<text x="47" y="210" font-size="13" fill="#e9e0ff" >C++  39.0%</text>
+<rect x="357.256" y="171" width="306.682" height="15" fill="#22d3ee"><title>Python: 36.5%</title></rect>
 <rect x="314" y="200" width="10" height="10" rx="2" fill="#22d3ee"/>
-<text x="331" y="210" font-size="13" fill="#e9e0ff" >Python  30.6%</text>
-<rect x="681.536" y="171" width="69.834" height="15" fill="#f472b6"><title>JavaScript: 8.3%</title></rect>
+<text x="331" y="210" font-size="13" fill="#e9e0ff" >Python  36.5%</text>
+<rect x="663.937" y="171" width="72.503" height="15" fill="#f472b6"><title>JavaScript: 8.6%</title></rect>
 <rect x="598" y="200" width="10" height="10" rx="2" fill="#f472b6"/>
-<text x="615" y="210" font-size="13" fill="#e9e0ff" >JavaScript  8.3%</text>
-<rect x="751.369" y="171" width="43.531" height="15" fill="#60a5fa"><title>TypeScript: 5.2%</title></rect>
+<text x="615" y="210" font-size="13" fill="#e9e0ff" >JavaScript  8.6%</text>
+<rect x="736.440" y="171" width="70.681" height="15" fill="#60a5fa"><title>TypeScript: 8.4%</title></rect>
 <rect x="30" y="225" width="10" height="10" rx="2" fill="#60a5fa"/>
-<text x="47" y="235" font-size="13" fill="#e9e0ff" >TypeScript  5.2%</text>
-<rect x="794.900" y="171" width="27.113" height="15" fill="#34d399"><title>C: 3.2%</title></rect>
+<text x="47" y="235" font-size="13" fill="#e9e0ff" >TypeScript  8.4%</text>
+<rect x="807.121" y="171" width="22.486" height="15" fill="#34d399"><title>C: 2.7%</title></rect>
 <rect x="314" y="225" width="10" height="10" rx="2" fill="#34d399"/>
-<text x="331" y="235" font-size="13" fill="#e9e0ff" >C  3.2%</text>
-<rect x="822.014" y="171" width="47.986" height="15" fill="#fbbf24"><title>Other: 5.7%</title></rect>
+<text x="331" y="235" font-size="13" fill="#e9e0ff" >C  2.7%</text>
+<rect x="829.606" y="171" width="40.394" height="15" fill="#fbbf24"><title>Other: 4.8%</title></rect>
 <rect x="598" y="225" width="10" height="10" rx="2" fill="#fbbf24"/>
-<text x="615" y="235" font-size="13" fill="#e9e0ff" >Other  5.7%</text>
+<text x="615" y="235" font-size="13" fill="#e9e0ff" >Other  4.8%</text>
 <text x="30" y="268" font-size="11" fill="#c4b5fd" >* Stars on own public repos. ** Active cells in the contribution calendar.</text>
 <text x="30" y="287" font-size="11" fill="#c4b5fd" >Languages by bytes; excludes forks, archived repos and this profile repo.</text>
 </g></svg>
