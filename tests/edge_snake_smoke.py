@@ -18,10 +18,14 @@ CHECK=r"""
  const segments=[...svg.querySelectorAll("[data-segment]")];
  const visible=n=>Number(getComputedStyle(n).opacity)>.5 && n.getClientRects().length>0 && !n.closest("[hidden]") && [...(function*(v){while(v){yield v;v=v.parentElement;}})(n)].every(v=>getComputedStyle(v).display!=="none"&&getComputedStyle(v).visibility!=="hidden");
  const length=()=>segments.filter(visible).length;
+ const head=()=>svg.querySelector('[data-segment="0"]').transform.animVal.getItem(0).matrix;
+ const counter=k=>{const labels=[...svg.querySelectorAll("[data-count]")].filter(visible);return labels.length===1&&labels[0].dataset.count===String(k)&&labels[0].textContent.includes("Length "+Math.min(32,4+k)+"/32");};
  const seek=async t=>{svg.setCurrentTime(t);await new Promise(r=>setTimeout(r,40));};
  try{
   svg.pauseAnimations();await seek(0);
   check(length()===4,"initial length");
+  check(Math.abs(head().e-60)<.02&&Math.abs(head().f-49)<.02,"fixed start");
+  check(counter(0),"initial counter");
   check(food.every(visible),"initial food");
   const events=food.map(n=>{
    const a=n.querySelector("animate");
@@ -37,6 +41,7 @@ CHECK=r"""
    await seek(time+.005);
    check(!visible(n),"after food "+i+" opacity "+getComputedStyle(n).opacity+" time "+svg.getCurrentTime()+" target "+time);
    check(length()===Math.min(32,5+i),"after growth "+i);
+   check(counter(i+1),"counter after food "+i);
    await seek(time);
    const m=svg.querySelector('[data-segment="0"]').transform.animVal.getItem(0).matrix;
    check(Math.abs(m.e-Number(n.getAttribute("x")))<.02&&Math.abs(m.f-Number(n.getAttribute("y")))<.02,"head reaches food "+i);
@@ -47,6 +52,7 @@ CHECK=r"""
    check(length()===Math.min(32,4+food.length),"final length");
    await seek(events[0].duration+.05);
    check(length()===4&&food.every(visible),"loop reset");
+   check(counter(0)&&Math.abs(head().e-60)<.02&&Math.abs(head().f-49)<.02,"fixed start after loop");
   }
   const image=document.querySelector("img");
   if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});

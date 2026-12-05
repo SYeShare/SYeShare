@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate a growing, collision-free contribution snake from the original snk calendar."""
 import argparse
+from collections import deque
 from pathlib import Path
 import xml.etree.ElementTree as ET
 try:
@@ -19,42 +20,140 @@ THEMES = {
                  head="#67e8f9", body=["#a78bfa","#8d76d9","#a78bfa","#9dc6f5","#67e8f9"]),
 }
 
-def simulate(cells, max_length=32):
-    """Return head-first bodies, first-eat steps, and immutable segment color levels.
+# The start is independent of contribution dates and the calendar density.
+START = tuple((-i,-1) for i in range(INITIAL))
+DIRECTIONS = ((1,0),(0,1),(-1,0),(0,-1))
 
-    Traverse columns alternately from top to bottom and bottom to top. The path
-    never revisits a cell. A staging row above the calendar holds the initial
-    four segments, so even a completely full calendar is safe.
+def safety_cycle():
+    """A Hamiltonian cycle on the calendar and its top/left staging margin.
+
+    The eight rows form a closed loop. The initial body occupies consecutive
+    positions on its top edge. Traversing this loop from START is a proven
+    collision-free backup, independent of the dynamic BFS plan.
     """
-    if not INITIAL <= max_length <= 378:
-        raise ValueError("max_length must be between 4 and 378")
-    if any(not (0 <= x < 54 and 0 <= y < 7 and 0 <= level <= 4)
-           for (x,y),level in cells.items()):
-        raise ValueError("Invalid contribution cell")
-    food = {p:v for p,v in cells.items() if v > 0}
-    first = min((x for x,y in food), default=0)
-    last = max((x for x,y in food), default=first)
-    body = tuple((first-i,-1) for i in range(INITIAL))
-    frames, eaten, colors = [body], {}, [0]*INITIAL
-    if not food:
-        return frames, eaten, colors
-    for x in range(first,last+1):
-        rows = range(7) if (x-first)%2 == 0 else range(6,-1,-1)
-        for y in rows:
-            p = (x,y)
-            grow = p in food and len(body) < max_length
-            if p in food:
-                eaten[p] = len(frames)
-                if grow:
-                    colors.append(food[p])
-            tail = body if grow else body[:-1]
-            if p in tail or abs(p[0]-body[0][0])+abs(p[1]-body[0][1]) != 1:
-                raise RuntimeError("Invalid snake route")
-            body = (p,) + tail
+    route = [(x,-1) for x in range(-3,54)]
+    for y in range(7):
+        xs = range(53,-3,-1) if y%2==0 else range(-2,54)
+        route.extend((x,y) for x in xs)
+    route.extend((-3,y) for y in range(6,-1,-1))
+    return tuple(route)
+
+CYCLE = safety_cycle()
+INDEX = {p:i for i,p in enumerate(CYCLE)}
+SIZE = len(CYCLE)
+NEIGHBORS = {p:tuple((p[0]+dx,p[1]+dy) for dx,dy in DIRECTIONS
+                     if (p[0]+dx,p[1]+dy) in INDEX) for p in CYCLE}
+
+def distance(a,b):
+    return (INDEX[b]-INDEX[a])%SIZE
+
+def ordered(body):
+    # From the head, the tail comes first, then the rest of the body.
+    offsets = [distance(body[0],p) for p in reversed(body[1:])]
+    return all(a<b for a,b in zip([0]+offsets,offsets))
+
+def advance(body,p,remaining,max_length):
+    grow = p in remaining and len(body)<max_length
+    occupied = body if grow else body[:-1]
+    if p not in NEIGHBORS[body[0]] or p in occupied:
+        raise RuntimeError("Invalid snake move")
+    return (p,)+occupied
+
+def reconstruct(parents,current):
+    path = []
+    while parents[current] is not None:
+        path.append(current)
+        current = parents[current]
+    return path[::-1]
+
+def candidate_paths(body,targets,avoid_food=()):
+    """Breadth-first paths, nearest target first; never cross an earlier target.
+
+    The current tail may vacate on a non-growing step. Every candidate is
+    subsequently simulated with the exact moving-body and growth rules.
+    """
+    head = body[0]
+    blocked = set(body[1:-1]) | set(avoid_food)
+    parents = {head:None}
+    queue = deque([head])
+    while queue:
+        current = queue.popleft()
+        if current!=head and current in targets:
+            yield reconstruct(parents,current)
+            continue
+        for p in NEIGHBORS[current]:
+            if p not in blocked and p not in parents:
+                parents[p]=current
+                queue.append(p)
+
+def can_escape(body,remaining,max_length):
+    if not remaining:
+        return True
+    # At least one legal next step, then a static route toward the movable
+    # tail. This is a conservative heuristic, not a proof of future moves.
+    if not any(p not in (body if p in remaining and len(body)<max_length else body[:-1])
+               for p in NEIGHBORS[body[0]]):
+        return False
+    return next(candidate_paths(body,{body[-1]}),None) is not None
+
+def checked_path(body,path,remaining,max_length):
+    trial = body
+    for p in path:
+        try:
+            trial=advance(trial,p,remaining,max_length)
+        except RuntimeError:
+            return None
+        if p in remaining and p!=path[-1]:
+            return None
+    return trial
+
+def nearest_safe_path(body,remaining,max_length):
+    for path in candidate_paths(body,remaining):
+        trial=checked_path(body,path,remaining,max_length)
+        if trial is not None and can_escape(trial,remaining.keys()-{path[-1]},max_length):
+            return path
+    # No safe meal yet: follow the current tail through empty cells and replan.
+    for path in candidate_paths(body,{body[-1]},remaining):
+        if checked_path(body,path,remaining,max_length) is not None:
+            return path
+    return []
+
+def plan(cells,max_length,backup=False):
+    remaining = {p:v for p,v in cells.items() if v>0}
+    body = START
+    frames,eaten,colors = [body],{},[0]*INITIAL
+    while remaining:
+        if backup:
+            path=[CYCLE[(INDEX[body[0]]+1)%SIZE]]
+        else:
+            path=nearest_safe_path(body,remaining,max_length)
+            if not path or len(frames)-1+len(path)>SIZE:
+                return None
+        for p in path:
+            body_next=advance(body,p,remaining,max_length)
+            if p in remaining:
+                eaten[p]=len(frames)
+                level=remaining.pop(p)
+                if len(body_next)>len(body):
+                    colors.append(level)
+            body=body_next
             frames.append(body)
-            if len(eaten) == len(food):
-                return frames, eaten, colors
-    raise RuntimeError("Incomplete contribution route")
+            if backup and (not ordered(body) or len(frames)-1>SIZE):
+                raise RuntimeError("Invalid safety cycle")
+    return frames,eaten,colors
+
+def simulate(cells,max_length=32):
+    """Compute the entire route before publication, using a safe backup if needed."""
+    if not INITIAL<=max_length<=378:
+        raise ValueError("max_length must be between 4 and 378")
+    if any(not (0<=x<54 and 0<=y<7 and 0<=level<=4) for (x,y),level in cells.items()):
+        raise ValueError("Invalid contribution cell")
+    preferred=plan(cells,max_length)
+    if preferred is not None:
+        return preferred
+    # Recompute from START, not from a trapped state. The Hamiltonian cycle
+    # visits every food cell within one turn and never crosses the body.
+    return plan(cells,max_length,backup=True)
 
 def xy(p):
     return 60+p[0]*15, 64+p[1]*15
@@ -90,10 +189,20 @@ def render(cells, theme, max_length=32, step_ms=100):
              f'<rect width="900" height="204" rx="14" fill="{t["bg"]}"/>',
              f'<rect x="5" y="5" width="890" height="194" rx="10" fill="none" stroke="{t["border"]}"/>',
              '<g font-family="Consolas, monospace">',
-             f'<text x="20" y="23" font-size="13" fill="{t["ink"]}" font-weight="bold">CONTRIBUTION SNAKE / GROWTH MODE</text>',
-             f'<text x="880" y="23" text-anchor="end" font-size="11" fill="{t["ink"]}">{count} active days · {INITIAL} → {len(frames[-1])} segments</text>',
-             '</g>',
-             '<defs>']
+             f'<text x="20" y="23" font-size="13" fill="{t["ink"]}" font-weight="bold">CONTRIBUTION SNAKE / SMART ROUTE</text>',
+             '</g>']
+    # Animate whole counter labels rather than unsupported SMIL textContent.
+    progress = {step:i+1 for i,step in enumerate(sorted(eaten.values()))}
+    value = 0
+    counts = []
+    for n in clock:
+        value = max(value,progress.get(n,0))
+        counts.append(value)
+    for k in range(count+1):
+        length = min(max_length,INITIAL+k)
+        visibility = ["1" if v==k else "0" for v in counts]
+        parts.append(f'<text data-count="{k}" x="880" y="23" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="{t["ink"]}" opacity="{visibility[0]}">Eaten {k}/{count} · Length {length}/{max_length}'+motion("opacity",visibility,times,duration,True)+'</text>')
+    parts.append('<defs>')
     for level,color in enumerate(t["body"]):
         parts.append(f'<linearGradient id="body{level}" x2="100%" y2="100%"><stop stop-color="{t["head"]}"/><stop offset="1" stop-color="{color}"/></linearGradient>')
     parts.append('</defs>')
@@ -135,12 +244,7 @@ def render(cells, theme, max_length=32, step_ms=100):
     parts.append('</g>')
     parts.append(f'<rect x="60" y="179" width="810" height="6" rx="3" fill="{t["empty"]}"/>')
     if count:
-        progress = {step:i+1 for i,step in enumerate(sorted(eaten.values()))}
-        value=0
-        widths=[]
-        for n in clock:
-            value=max(value,progress.get(n,0))
-            widths.append(f"{810*value/count:.3f}")
+        widths=[f"{810*v/count:.3f}" for v in counts]
         parts.append(f'<rect class="moving" x="60" y="179" width="0" height="6" rx="3" fill="{t["head"]}">'+motion("width",widths,times,duration,True)+'</rect>')
     parts.append(f'<text x="60" y="195" font-size="9" font-family="Consolas,monospace" fill="{t["ink"]}">One active day = one growth segment · maximum {max_length} · loop resets after all food is eaten</text>')
     parts.append('</svg>')
