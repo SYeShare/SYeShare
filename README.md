@@ -74,11 +74,13 @@ $ whoami
 ### Contribution snake / 贪吃蛇
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/generated/growing-snake-dark.svg">
-  <img alt="Growing GitHub contribution snake" src="./assets/generated/growing-snake-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SYeShare/SYeShare/main/assets/generated/growing-snake-dark.svg?v=2">
+  <img alt="Growing GitHub contribution snake" src="https://raw.githubusercontent.com/SYeShare/SYeShare/main/assets/generated/growing-snake-light.svg?v=2" width="100%">
 </picture>
 
 <sub>每吃掉一个有效贡献格增长一节（初始 4 节，最多 32 节），吃完后循环播放。达到上限后仍继续吃点。贡献格不是提交次数。</sub>
+
+[直接查看动画（深色）](https://raw.githubusercontent.com/SYeShare/SYeShare/main/assets/generated/growing-snake-dark.svg?v=2) · [浅色](https://raw.githubusercontent.com/SYeShare/SYeShare/main/assets/generated/growing-snake-light.svg?v=2)
 
 <img src="./assets/generated/contribution-city.svg" alt="3D 贡献城市：高度对应日历活跃等级而非提交次数" width="100%" />
 

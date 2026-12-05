@@ -87,7 +87,6 @@ def render(cells, theme, max_length=32, step_ms=100):
     count = len(eaten)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="204" viewBox="0 0 900 204" role="img" aria-labelledby="title">',
              f'<title id="title">Growing contribution snake: {count} active days, length {INITIAL} to {len(frames[-1])}</title>',
-             '<style>.still{display:none}@media(prefers-reduced-motion:reduce){.moving{display:none}.still{display:inline}}</style>',
              f'<rect width="900" height="204" rx="14" fill="{t["bg"]}"/>',
              f'<rect x="5" y="5" width="890" height="194" rx="10" fill="none" stroke="{t["border"]}"/>',
              '<g font-family="Consolas, monospace">',
@@ -104,10 +103,9 @@ def render(cells, theme, max_length=32, step_ms=100):
     def dot(p,level):
         x,y=xy(p)
         return f'<rect data-food="{p[0]},{p[1]}" x="{x}" y="{y}" width="12" height="12" rx="2" fill="{t["food"][level]}">'
-    parts.append('<g class="still">')
-    for p in eaten:
-        parts.append(dot(p,cells[p])+'</rect>')
-    parts.append('</g><g class="moving">')
+    # Keep the base frame visible even when an image viewer cannot animate SMIL.
+    # Do not hide the entire snake based on the embedding page's motion preference.
+    parts.append('<g class="moving">')
     for p,step in eaten.items():
         parts.append(dot(p,cells[p])+motion("opacity",["1" if n<step else "0" for n in clock],times,duration,True)+'</rect>')
     # Draw tail first, head last. Each segment follows the previous segment.

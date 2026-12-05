@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="204" viewBox="0 0 900 204" role="img" aria-labelledby="title">
 <title id="title">Growing contribution snake: 6 active days, length 4 to 10</title>
-<style>.still{display:none}@media(prefers-reduced-motion:reduce){.moving{display:none}.still{display:inline}}</style>
 <rect width="900" height="204" rx="14" fill="#faf6ff"/>
 <rect x="5" y="5" width="890" height="194" rx="10" fill="none" stroke="#d9c9ed"/>
 <g font-family="Consolas, monospace">
@@ -384,14 +383,7 @@
 <rect x="840" y="109" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="124" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="139" width="12" height="12" rx="2" fill="#eee8f5"/>
-<g class="still">
-<rect data-food="35,3" x="585" y="109" width="12" height="12" rx="2" fill="#ddd6fe"></rect>
-<rect data-food="38,4" x="630" y="124" width="12" height="12" rx="2" fill="#ddd6fe"></rect>
-<rect data-food="51,5" x="825" y="139" width="12" height="12" rx="2" fill="#5b21b6"></rect>
-<rect data-food="51,6" x="825" y="154" width="12" height="12" rx="2" fill="#5b21b6"></rect>
-<rect data-food="52,4" x="840" y="124" width="12" height="12" rx="2" fill="#5b21b6"></rect>
-<rect data-food="52,3" x="840" y="109" width="12" height="12" rx="2" fill="#5b21b6"></rect>
-</g><g class="moving">
+<g class="moving">
 <rect data-food="35,3" x="585" y="109" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;0" keyTimes="0.00000000;0.06802721;1.00000000" dur="14700ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="38,4" x="630" y="124" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;0" keyTimes="0.00000000;0.20408163;1.00000000" dur="14700ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="51,5" x="825" y="139" width="12" height="12" rx="2" fill="#5b21b6"><animate attributeName="opacity" values="1;0;0" keyTimes="0.00000000;0.84353741;1.00000000" dur="14700ms" calcMode="discrete" repeatCount="indefinite"/></rect>

@@ -28,7 +28,7 @@ class GrowingSnakeTests(unittest.TestCase):
         svg=s.render({(x,y):1+(x+y)%4 for x in range(54) for y in range(7)},"dark")
         root=ET.fromstring(svg)
         self.assertEqual(sum("data-segment" in g.attrib for g in root.iter(NS+"g")),32)
-        self.assertEqual(sum("data-food" in r.attrib for r in root.iter(NS+"rect")),756)
+        self.assertEqual(sum("data-food" in r.attrib for r in root.iter(NS+"rect")),378)
         self.assertLess(len(svg.encode("utf-8")),1_000_000)
     def test_sparse_and_empty(self):
         self.check_route({})
@@ -53,6 +53,10 @@ class GrowingSnakeTests(unittest.TestCase):
                 self.assertEqual(a.get("repeatCount"),"indefinite")
             self.assertEqual(sum(a.get("attributeName")=="opacity" and a.get("values").startswith("0;1") for a in anims),3)
             self.assertIn("4 to 7",root.find(NS+"title").text)
+            self.assertFalse(list(root.iter(NS+"style")), "Animation must not hide the whole snake under inherited CSS preferences")
+            segments=[g for g in root.iter(NS+"g") if "data-segment" in g.attrib]
+            self.assertEqual(sum(g.get("opacity")=="1" for g in segments),4)
+            self.assertEqual(sum("data-food" in r.attrib for r in root.iter(NS+"rect")),len(cells))
         self.assertNotEqual(s.render(cells,"light"),s.render(cells,"dark"))
     def test_invalid(self):
         with self.assertRaises(ValueError):s.simulate({(0,0):5})

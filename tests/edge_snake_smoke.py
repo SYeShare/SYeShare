@@ -4,6 +4,9 @@ import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from functools import partial
+from threading import Thread
 
 ROOT=Path(__file__).resolve().parents[1]
 CHECK=r"""
@@ -13,7 +16,7 @@ CHECK=r"""
  const check=(v,m)=>{if(!v)fail(m);};
  const food=[...svg.querySelectorAll(".moving [data-food]")];
  const segments=[...svg.querySelectorAll("[data-segment]")];
- const visible=n=>Number(getComputedStyle(n).opacity)>.5;
+ const visible=n=>Number(getComputedStyle(n).opacity)>.5 && n.getClientRects().length>0 && !n.closest("[hidden]") && [...(function*(v){while(v){yield v;v=v.parentElement;}})(n)].every(v=>getComputedStyle(v).display!=="none"&&getComputedStyle(v).visibility!=="hidden");
  const length=()=>segments.filter(visible).length;
  const seek=async t=>{svg.setCurrentTime(t);await new Promise(r=>setTimeout(r,40));};
  try{
@@ -48,7 +51,14 @@ CHECK=r"""
   const image=document.querySelector("img");
   if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});
   check(image.naturalWidth===900,"SVG image loads");
-  document.body.dataset.snakeResult="PASS:"+food.length;
+  const canvas=document.createElement("canvas");canvas.width=900;canvas.height=204;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,40,900,135).data;
+  let eyes=0;for(let j=0;j<pixels.length;j+=4){if(pixels[j]===32&&pixels[j+1]===32&&pixels[j+2]===56&&pixels[j+3]===255)eyes++;}
+  check(eyes>=2,"embedded SVG must show snake head, not just grid");
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(new URLSearchParams(location.search).get("reduce")==="1")check(reduced,"forced reduced motion");
+  document.body.dataset.snakeResult="PASS:"+food.length+":"+String(reduced);
  }catch(e){document.body.dataset.snakeResult="FAIL:"+e.message;}
 })();
 """
@@ -62,21 +72,31 @@ def main():
             name=f"growing-snake-{theme}.svg"
             svg=(ROOT/"assets/generated"/name).read_text(encoding="utf-8")
             # Allow the same checks when many more calendar days become active.
-            budget=3000+120*(svg.count("data-food=")//2)
+            budget=3000+120*svg.count("data-food=")
             (base/name).write_text(svg,encoding="utf-8")
             html=base/f"{theme}.html"
             html.write_text('<!doctype html><meta charset="utf-8"><body>'+svg+
                 f'<img src="{name}"><script>'+CHECK+'</script></body>',encoding="utf-8")
-            result=subprocess.run([str(edge),"--headless=new","--disable-gpu","--no-first-run",
-                "--no-default-browser-check","--disable-background-networking",
-                "--user-data-dir="+str(base/("edge-"+theme)),"--dump-dom",
-                f"--virtual-time-budget={budget}",html.as_uri()],capture_output=True,timeout=60)
-            output=result.stdout.decode("utf-8",errors="replace")
-            match=re.search(r'data-snake-result="(PASS:[0-9]+)"',output)
-            if result.returncode or not match:
-                print(re.findall(r'data-snake-result="[^"]*"',output))
-                print(result.stderr.decode(errors="replace")[-1500:])
-                raise SystemExit("SVG timeline test failed: "+theme)
-            print(theme+": "+match.group(1)+" active days, per-food growth, head alignment and loop reset")
+            class Handler(SimpleHTTPRequestHandler):
+                def log_message(self,*_): pass
+            server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(base)))
+            thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                for reduced in (False, True):
+                    flags=["--force-prefers-reduced-motion"] if reduced else []
+                    result=subprocess.run([str(edge),"--headless=new","--disable-gpu","--no-first-run",
+                        "--no-default-browser-check","--disable-background-networking",
+                        "--user-data-dir="+str(base/("edge-"+theme+str(reduced))),"--dump-dom",
+                        f"--virtual-time-budget={budget}",*flags,
+                        f"http://127.0.0.1:{server.server_port}/{theme}.html?reduce={int(reduced)}"],capture_output=True,timeout=60)
+                    output=result.stdout.decode("utf-8",errors="replace")
+                    match=re.search(r'data-snake-result="(PASS:[0-9]+:(?:true|false))"',output)
+                    if result.returncode or not match:
+                        print(re.findall(r'data-snake-result="[^"]*"',output))
+                        print(result.stderr.decode(errors="replace")[-1500:])
+                        raise SystemExit("SVG timeline/image test failed: "+theme+" reduced="+str(reduced))
+                    print(theme+" force-reduced="+str(reduced)+": "+match.group(1)+" (days:actual-reduced), visible embedded snake, growth and reset")
+            finally:
+                server.shutdown();server.server_close();thread.join(timeout=2)
 if __name__=="__main__":
     main()
