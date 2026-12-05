@@ -55,7 +55,9 @@ class GrowingSnakeTests(unittest.TestCase):
                 self.assertTrue(all(x<y for x,y in zip(times,times[1:])))
                 self.assertEqual(a.get("repeatCount"),"indefinite")
             self.assertEqual(sum(a.get("attributeName")=="opacity" and a.get("values").startswith("0;1") for g in root.iter(NS+"g") if "data-segment" in g.attrib for a in g.findall(NS+"animate")),3)
-            self.assertEqual(len([n for n in root.iter(NS+"text") if "data-count" in n.attrib]),4)
+            labels=[n for n in root.iter(NS+"text") if "data-count" in n.attrib]
+            self.assertEqual({n.get("data-count") for n in labels},{"0","1","2","3"})
+            self.assertTrue(any(n.get("data-returning")=="1" for n in labels))
             self.assertIn("4 to 7",root.find(NS+"title").text)
             self.assertFalse(list(root.iter(NS+"style")), "Animation must not hide the whole snake under inherited CSS preferences")
             segments=[g for g in root.iter(NS+"g") if "data-segment" in g.attrib]
@@ -97,6 +99,43 @@ class GrowingSnakeTests(unittest.TestCase):
         self.assertEqual(expected[0][0],s.START)
     def test_maximum_length_stress(self):
         self.check_route({(x,y):4 for x in range(54) for y in range(7)},378)
+    def check_closed_cycle(self,cells,cap=32):
+        frames,eaten,colors=s.cycle_frames(cells,cap)
+        self.assertEqual(frames[0],s.START)
+        self.assertEqual(frames[-1],s.START)
+        self.assertEqual(set(eaten),{p for p,v in cells.items() if v})
+        if not eaten:
+            self.assertEqual(len(frames),1)
+            return
+        last=max(eaten.values())
+        self.assertGreater(len(frames)-1,last)
+        self.assertEqual(len(frames[last]),len(colors))
+        for i,(a,b) in enumerate(zip(frames,frames[1:]),1):
+            self.assertEqual(len(set(b)),len(b))
+            self.assertEqual(abs(a[0][0]-b[0][0])+abs(a[0][1]-b[0][1]),1)
+            self.assertTrue(all(p in s.INDEX for p in b))
+            self.assertEqual(b[1:],a[:len(b)-1])
+            if i>last:
+                self.assertLessEqual(len(b),len(a))
+        return frames,eaten
+    def test_continuous_return_and_docking(self):
+        cells={(35,3):1,(38,4):1,(51,5):4,(51,6):4,(52,3):4,(52,4):4}
+        frames,eaten=self.check_closed_cycle(cells)
+        self.assertEqual(max(eaten.values()),64)
+        self.assertLess(len(frames)-1-max(eaten.values()),80)
+        self.check_closed_cycle({(0,0):1})
+        self.check_closed_cycle({})
+    def test_return_stress(self):
+        for cap in (4,32,378):
+            self.check_closed_cycle({(x,y):4 for x in range(54) for y in range(7)},cap)
+        rng=random.Random(77)
+        for _ in range(20):
+            self.check_closed_cycle({(x,y):rng.choice([0,0,0,1,2]) for x in range(53) for y in range(7)})
+    def test_return_fallback_is_closed(self):
+        cells={(1,1):2,(5,4):3}
+        original=s.return_home
+        with patch.object(s,"return_home",side_effect=lambda body,backup=False:original(body,backup=True) if backup else None):
+            self.check_closed_cycle(cells)
     def test_invalid(self):
         with self.assertRaises(ValueError):s.simulate({(0,0):5})
         with self.assertRaises(ValueError):s.simulate({},3)

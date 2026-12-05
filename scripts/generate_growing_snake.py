@@ -155,6 +155,61 @@ def simulate(cells,max_length=32):
     # visits every food cell within one turn and never crosses the body.
     return plan(cells,max_length,backup=True)
 
+def return_home(body, backup=False):
+    """Move continuously to the exact START pose, shortening the tail en route.
+
+    Reserve the four docking cells for the final approach from below.
+    If a direct path cannot be certified, a complete precomputed safety
+    cycle is used instead (the caller starts over before publishing).
+    """
+    if body == START:
+        return []
+    frames = []
+    if backup:
+        # The safety cycle already orders this body. Keep moving until the
+        # head reaches START and all excess segments have been released.
+        for _ in range(2*SIZE):
+            p = CYCLE[(INDEX[body[0]]+1)%SIZE]
+            body = advance(body,p,{},INITIAL)
+            if len(body)>INITIAL:
+                body=body[:-1]
+            frames.append(body)
+            if body==START:
+                return frames
+        raise RuntimeError("Safety return did not reach the initial pose")
+    dock=(-3,0)
+    # A fixed final approach guarantees that all four surviving segments
+    # match the original pose, not merely that the head reaches the origin.
+    paths=candidate_paths(body,{dock},START) if body[0]!=dock else iter([[]])
+    path=next(paths,None)
+    if path is None:
+        return None
+    path=path+list(reversed(START))
+    excess=len(body)-INITIAL
+    total=len(path)
+    for i,p in enumerate(path,1):
+        try:
+            body=advance(body,p,{},INITIAL)
+        except RuntimeError:
+            return None
+        target=INITIAL+excess-(excess*i//total)
+        body=body[:target]
+        frames.append(body)
+    return frames if body==START else None
+
+def cycle_frames(cells,max_length=32):
+    """Plan feeding plus a continuous return, before rendering any frame."""
+    frames,eaten,colors=simulate(cells,max_length)
+    if not eaten:
+        return frames,eaten,colors
+    home=return_home(frames[-1])
+    if home is None:
+        # Do not jump from a dead end: rebuild the entire animation from
+        # the same start using the collision-free cycle.
+        frames,eaten,colors=plan(cells,max_length,backup=True)
+        home=return_home(frames[-1],backup=True)
+    return frames+home,eaten,colors
+
 def xy(p):
     return 60+p[0]*15, 64+p[1]*15
 
@@ -176,16 +231,19 @@ def render(cells, theme, max_length=32, step_ms=100):
     if not 40 <= step_ms <= 1000:
         raise ValueError("step_ms must be between 40 and 1000")
     t = THEMES[theme]
-    frames, eaten, colors = simulate(cells,max_length)
-    # Brief initial and final holds, then reset all food and the initial body together.
-    times = [0,600] + [600+i*step_ms for i in range(1,len(frames))]
-    duration = times[-1]+1800
-    times.append(duration)
-    states = [frames[0]]+frames+[frames[-1]]
-    clock = [0,0]+list(range(1,len(frames)))+[len(frames)-1]
+    frames, eaten, colors = cycle_frames(cells,max_length)
+    # A closed timeline with no hold or position jump at either boundary.
+    if len(frames)==1:
+        frames=frames*2
+    times = [i*step_ms for i in range(len(frames))]
+    duration = times[-1]
+    states = frames
+    clock = list(range(len(frames)))
+    last_meal=max(eaten.values(),default=0)
+    loop_end=len(frames)-1
     count = len(eaten)
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="204" viewBox="0 0 900 204" role="img" aria-labelledby="title">',
-             f'<title id="title">Growing contribution snake: {count} active days, length {INITIAL} to {len(frames[-1])}</title>',
+             f'<title id="title">Growing contribution snake: {count} active days, length {INITIAL} to {len(colors)}</title>',
              f'<rect width="900" height="204" rx="14" fill="{t["bg"]}"/>',
              f'<rect x="5" y="5" width="890" height="194" rx="10" fill="none" stroke="{t["border"]}"/>',
              '<g font-family="Consolas, monospace">',
@@ -197,11 +255,12 @@ def render(cells, theme, max_length=32, step_ms=100):
     counts = []
     for n in clock:
         value = max(value,progress.get(n,0))
-        counts.append(value)
-    for k in range(count+1):
-        length = min(max_length,INITIAL+k)
-        visibility = ["1" if v==k else "0" for v in counts]
-        parts.append(f'<text data-count="{k}" x="880" y="23" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="{t["ink"]}" opacity="{visibility[0]}">Eaten {k}/{count} · Length {length}/{max_length}'+motion("opacity",visibility,times,duration,True)+'</text>')
+        counts.append(0 if n==loop_end else value)
+    labels=[(v,len(frames[n]),bool(count and last_meal<=n<loop_end)) for n,v in enumerate(counts)]
+    for k,length,returning in dict.fromkeys(labels):
+        visibility = ["1" if label==(k,length,returning) else "0" for label in labels]
+        suffix=" · Returning" if returning else ""
+        parts.append(f'<text data-count="{k}" data-length="{length}" data-returning="{int(returning)}" x="880" y="23" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="{t["ink"]}" opacity="{visibility[0]}">Eaten {k}/{count} · Length {length}/{max_length}{suffix}'+motion("opacity",visibility,times,duration,True)+'</text>')
     parts.append('<defs>')
     for level,color in enumerate(t["body"]):
         parts.append(f'<linearGradient id="body{level}" x2="100%" y2="100%"><stop stop-color="{t["head"]}"/><stop offset="1" stop-color="{color}"/></linearGradient>')
@@ -216,12 +275,19 @@ def render(cells, theme, max_length=32, step_ms=100):
     # Do not hide the entire snake based on the embedding page's motion preference.
     parts.append('<g class="moving">')
     for p,step in eaten.items():
-        parts.append(dot(p,cells[p])+motion("opacity",["1" if n<step else "0" for n in clock],times,duration,True)+'</rect>')
+        parts.append(dot(p,cells[p])+motion("opacity",["1" if n<step or n==loop_end else "0" for n in clock],times,duration,True)+'</rect>')
     # Draw tail first, head last. Each segment follows the previous segment.
     # Hidden segments remain invisible until the exact step on which they are born.
     for i in reversed(range(len(colors))):
         born = next(n for n,state in enumerate(frames) if len(state)>i)
-        positions = [state[i] if len(state)>i else frames[born][i] for state in states]
+        # Hidden tail segments keep their last position after disappearing;
+        # they never interpolate back to their birth location while visible.
+        last=frames[born][i]
+        positions=[]
+        for state in states:
+            if len(state)>i:
+                last=state[i]
+            positions.append(last)
         moves = ["%d %d"%xy(p) for p in positions]
         visibility = ["1" if len(state)>i else "0" for state in states]
         parts.append(f'<g data-segment="{i}" transform="translate({moves[0]})" opacity="{visibility[0]}">')
@@ -246,7 +312,7 @@ def render(cells, theme, max_length=32, step_ms=100):
     if count:
         widths=[f"{810*v/count:.3f}" for v in counts]
         parts.append(f'<rect class="moving" x="60" y="179" width="0" height="6" rx="3" fill="{t["head"]}">'+motion("width",widths,times,duration,True)+'</rect>')
-    parts.append(f'<text x="60" y="195" font-size="9" font-family="Consolas,monospace" fill="{t["ink"]}">One active day = one growth segment · maximum {max_length} · loop resets after all food is eaten</text>')
+    parts.append(f'<text x="60" y="195" font-size="9" font-family="Consolas,monospace" fill="{t["ink"]}">One active day = one growth segment · maximum {max_length} · returns home after all food is eaten</text>')
     parts.append('</svg>')
     svg="\n".join(p for p in parts if p)+"\n"
     ET.fromstring(svg)
@@ -265,8 +331,9 @@ def main():
     args.out.mkdir(parents=True,exist_ok=True)
     for theme,svg in rendered.items():
         (args.out/f"growing-snake-{theme}.svg").write_text(svg,encoding="utf-8",newline="\n")
-    frames,eaten,_=simulate(cells,args.max_length)
-    print(f"Growing snake: {len(eaten)} active days, {INITIAL} -> {len(frames[-1])} segments, {len(frames)-1} moves")
+    frames,eaten,colors=cycle_frames(cells,args.max_length)
+    last_meal=max(eaten.values(),default=0)
+    print(f"Growing snake: {len(eaten)} active days, {INITIAL} -> {len(colors)} -> {INITIAL} segments, {last_meal} feeding moves, {len(frames)-1-last_meal} return moves")
 
 if __name__=="__main__":
     main()
