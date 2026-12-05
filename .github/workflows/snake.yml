@@ -31,6 +31,8 @@ jobs:
         run: python3 scripts/generate_profile.py --owner "$GITHUB_REPOSITORY_OWNER" --snake dist/github-contribution-grid-snake.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Render growing contribution snake
+        run: python3 -B scripts/generate_growing_snake.py --snake dist/github-contribution-grid-snake.svg
       - name: Update Lumi daily greeting
         run: python3 scripts/generate_lumi.py --daily-only
       - name: Refresh curated public projects
@@ -46,7 +48,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- assets/generated/developer-stats.svg assets/generated/contribution-city.svg assets/generated/greeting-dark.svg assets/generated/greeting-light.svg assets/generated/projects.json
+          git add -- assets/generated/developer-stats.svg assets/generated/contribution-city.svg assets/generated/greeting-dark.svg assets/generated/greeting-light.svg assets/generated/projects.json assets/generated/growing-snake-light.svg assets/generated/growing-snake-dark.svg
           if ! git diff --cached --quiet; then
             git commit -m "chore(profile): refresh public data cards"
             git push origin HEAD:main
