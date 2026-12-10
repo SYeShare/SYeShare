@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Original Lumi vector artwork and daily greeting; no external dependencies."""
 import argparse
+from base64 import b64encode
 from datetime import date, datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -98,9 +99,10 @@ def stars(t):
     return "".join(rows)
 
 def banner(theme):
+    portrait = b64encode((ROOT / 'assets/lumi/vocal.jpg').read_bytes()).decode('ascii')
     t=THEMES[theme]
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="900" height="316" viewBox="0 0 900 316" role="img" aria-labelledby="title desc">
-<title id="title">SYeShare — Lumi's Digital Atelier</title><desc id="desc">Original silver-haired anime companion, meteor shower, and developer terminal.</desc>
+<title id="title">SYeShare — Lumi's Digital Atelier</title><desc id="desc">Original turquoise-haired virtual singer, meteor shower, and developer terminal.</desc>
 <defs>{character_defs()}<linearGradient id="bg" x2="1" y2="1"><stop stop-color="{t["bg"]}"/><stop offset="1" stop-color="{t["end"]}"/></linearGradient>
 <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="{t["line"]}" opacity=".12"/></pattern>
 <clipPath id="frame"><rect width="900" height="316" rx="18"/></clipPath>
@@ -112,7 +114,8 @@ def banner(theme):
 <circle cx="709" cy="147" r="128" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="1.2"/>
 <circle cx="709" cy="147" r="117" fill="none" stroke="{t["accent"]}" stroke-dasharray="3 9" opacity=".6"/>
 <circle cx="709" cy="147" r="105" fill="none" stroke="{t["line"]}" opacity=".55"/>
-<g transform="translate(559 12) scale(1.12)">{character()}</g>
+<clipPath id="portrait"><circle cx="709" cy="147" r="117"/></clipPath>
+<image x="592" y="30" width="234" height="234" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait)" href="data:image/jpeg;base64,{portrait}"/>
 <rect x="595" y="270" width="224" height="29" rx="8" fill="{t["panel"]}" stroke="{t["line"]}"/>
 <text x="707" y="289" text-anchor="middle" font-family="Consolas,monospace" font-size="12" letter-spacing="2" fill="{t["accent"]}">LUMI // CODE COMPANION</text>
 <g font-family="Consolas,monospace">

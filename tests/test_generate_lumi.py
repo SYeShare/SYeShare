@@ -13,7 +13,8 @@ class LumiTests(unittest.TestCase):
             root = ET.fromstring(g.banner(theme))
             self.assertEqual(root.attrib["viewBox"], "0 0 900 316")
             self.assertGreaterEqual(len(list(root.iter(NS + "animate"))), 50)
-            self.assertGreaterEqual(len(list(root.iter(NS + "animateTransform"))), 6)
+            self.assertTrue(root.find(".//" + NS + "image").get("href").startswith("data:image/jpeg;base64,"))
+            self.assertTrue(list(root.iter(NS + "animateTransform")))
             self.assertFalse(list(root.iter(NS + "script")))
         self.assertNotEqual(g.banner("dark"), g.banner("light"))
 
