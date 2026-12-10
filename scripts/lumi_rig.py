@@ -42,4 +42,62 @@ def render():
         ("focused", "M120 148L133 148", "none", "#a66e87")
     ]):
         parent.insert(idx+2+offset, ET.Element(ns+"path", {"class":"lumi-mouth-"+cls, "d":d, "fill":fill, "stroke":stroke, "stroke-width":"1.5", "stroke-linecap":"round"}))
+    layers = parent
+    for lock in list(layers)[:4]:
+        lock.set("class", "classic-lock")
+    for side, transform in (("left", ""), ("right", "translate(252 0) scale(-1 1)")):
+        mount = ET.Element(ns+"g", {"class":"vocal-detail", "transform":transform})
+        tail = ET.SubElement(mount, ns+"g", {"class":"vocal-tail "+side})
+        for curve, paint in [
+            ("M66 40C36 6 9 37 13 93S33 190 2 245Q39 231 46 187C56 146 27 81 61 62Z","url(#hairShadow)"),
+            ("M56 39C18 26 16 64 23 109S40 198 13 232C48 205 41 154 36 107Q30 65 59 52Z","url(#hair)"),
+            ("M38 45C17 67 27 95 29 119Q23 64 42 45Z","#9ef5e8"),
+            ("M49 38L60 31L72 54L60 65Z","#252c36"),
+            ("M53 39L59 36L68 53L62 58Z","#70ede2"),
+        ]:
+            ET.SubElement(tail, ns+"path", {"d":curve, "fill":paint})
+        layers.insert(0, mount)
+    # 歌姬参考设定稿采用收窄的下颌和细长眼形，眼球仍使用共享控制器。
+    face = next(node for node in layers if node.get("d", "").startswith("M70 64"))
+    face.set("class", "classic-lock")
+    portrait = ET.Element(ns+"path", {
+        "class":"vocal-detail", "fill":"url(#skin)", "stroke":"#bc9395", "stroke-width":"1.1",
+        "d":"M70 66Q82 34 126 36Q171 35 184 68L181 115C179 138 158 156 132 172Q126 176 120 172C92 156 75 139 71 117Z"
+    })
+    layers.insert(list(layers).index(face)+1, portrait)
+    for outer in list(layers):
+        eyes = outer.find(ns+"g[@class='lumi-eye']")
+        if eyes is None:
+            continue
+        shape = ET.Element(ns+"g", {"class":"vocal-eye-shape"})
+        for part in list(outer):
+            outer.remove(part)
+            shape.append(part)
+        outer.append(shape)
+    fringe = ET.SubElement(layers, ns+"g", {"class":"vocal-detail"})
+    for curve, paint in [
+        ("M114 23C101 55 112 83 141 106Q113 94 104 75Q103 94 89 109C101 87 90 55 114 23Z","url(#hair)"),
+        ("M125 23C112 52 123 82 141 100Q117 80 115 55Q114 36 125 23Z","#80e5db"),
+        ("M161 35Q177 59 175 85Q165 69 161 35Z","#60cec5"),
+    ]:
+        ET.SubElement(fringe, ns+"path", {"d":curve,"fill":paint})
+    # 高光跟随瞳孔移动，眼褶随眨眼同步收合。
+    for eye in root.findall(".//"+ns+"g[@class='lumi-eye']"):
+        pupil = eye.find(ns+"g[@class='lumi-pupil']")
+        ET.SubElement(pupil, ns+"path", {"class":"vocal-detail", "d":"M3 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z", "fill":"#baffee"})
+        ET.SubElement(eye, ns+"path", {"class":"vocal-detail", "d":"M-13 -11Q0 -19 12 -11", "fill":"none", "stroke":"#be9693", "stroke-width":".85"})
+    detail = ET.SubElement(layers, ns+"g", {"class":"vocal-detail"})
+    for curve, paint in [
+        ("M76 133l-2 4m6-4-2 5m6-5-2 4m83-4-2 4m6-4-2 5m6-5-2 4","#df9d99"),
+        ("M123 129q2-2 4-1m-6 24q5 2 10-1","#fff3ec"),
+        ("M55 65Q61 38 88 29M151 29q12 10 14 19M74 118q-1 28 6 43","#c8fff2"),
+        ("M46 249q13-5 21-16m119 0q7 8 20 12m-113-5 13 9m48-10-12 11","#798a97"),
+        ("M116 214l8-8 8 8m-9 10 2 9","#9ef5e8"),
+    ]:
+        ET.SubElement(detail, ns+"path", {"d":curve,"fill":"none","stroke":paint,"stroke-width":"1.2"})
+    stage_art = ET.Element(ns+"g", {"class":"vocal-detail","fill":"none","stroke":"#39c5bb","opacity":".58","stroke-linecap":"round"})
+    root.insert(2,stage_art)
+    ET.SubElement(stage_art, ns+"path", {"d":"M19 26v-9l8-2v9m-8 2q-5 3-6 0t6-2m8 0q-5 3-6 0t6-2M244 40l1-4 1 4 4 1-4 1-1 4-1-4-4-1Z"})
+    for x,h in enumerate((3,7,12,9,16,6,3)):
+        ET.SubElement(stage_art,ns+"path",{"d":f"M{242+x*3} 177v-{h}"})
     return ET.tostring(root, encoding="unicode")

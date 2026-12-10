@@ -9,6 +9,15 @@
   const pupils = [...stage.querySelectorAll(".lumi-pupil")];
   const moods = [...stage.querySelectorAll("[data-lumi-mood]")];
   const rig = stage.querySelector(".lumi-rig");
+  const skin = document.getElementById("lumi-skin");
+  try {
+    if (localStorage.getItem("sye-lumi-skin") === "lumi-classic") skin.value = "lumi-classic";
+  } catch (_) {}
+  stage.dataset.skin = skin.value;
+  skin.addEventListener("change", () => {
+    stage.dataset.skin = skin.value;
+    save("sye-lumi-skin", skin.value);
+  });
   const effects = document.getElementById("lumi-effects");
   const labels = {normal:"待机",happy:"开心",surprised:"惊喜",focused:"专注",sleepy:"休息"};
   const sayings = [

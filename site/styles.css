@@ -207,3 +207,29 @@ h1{font-size:clamp(32px,4.5vw,58px);line-height:1.24;margin:18px 0 22px;letter-s
 @media(prefers-reduced-motion:reduce){:root:not([data-motion="on"]),:root:not([data-motion="on"]) *,:root:not([data-motion="on"]) *::before,:root:not([data-motion="on"]) *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.hero{gap:24px;padding-top:54px;padding-bottom:48px}.companion-stage{min-height:370px}.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.data-grid{grid-template-columns:1fr}}
 @media(max-width:640px){html{scroll-padding-top:105px}.site-header{flex-wrap:wrap}.site-header nav{order:3;width:100%;border-top:1px solid var(--line)}main{padding:0 16px}.hero{grid-template-columns:1fr;min-height:0;padding:44px 0 30px;gap:28px}.hero-name span{display:block;margin-top:3px}.companion-stage{min-height:370px}.section{padding:24px 0 32px}.section-heading{align-items:flex-start;flex-direction:column;gap:6px}.about-grid,.project-grid,.data-grid{grid-template-columns:1fr}.project,.skill-panel{padding:18px}.site-footer{padding:18px 16px}.farewell{padding:35px 0 48px}}
+
+.vocal-detail{display:none}
+[data-skin="lumi-vocal"] .vocal-detail{display:inline}
+[data-skin="lumi-vocal"] .classic-lock{display:none}
+[data-skin="lumi-vocal"] .lumi-rig{border-radius:12%;background:radial-gradient(ellipse,#39c5bb26,transparent 72%)}
+[data-skin="lumi-vocal"] .lumi-rig>circle{fill:#39c5bb12;stroke:#39c5bb36}
+[data-skin="lumi-vocal"] [fill="#a48ad7"]{fill:#39c5bb}
+.vocal-tail{transform-origin:60px 47px;animation:vocal-sway 5.8s ease-in-out infinite alternate}
+.vocal-tail.right{animation-delay:-2s}
+@keyframes vocal-sway{to{transform:rotate(1.4deg)}}
+[data-skin="lumi-vocal"] #hair stop:nth-child(1){stop-color:#9ef5e8}
+[data-skin="lumi-vocal"] #hair stop:nth-child(2){stop-color:#39c5bb}
+[data-skin="lumi-vocal"] #hair stop:nth-child(3){stop-color:#167f82}
+[data-skin="lumi-vocal"] #hairShadow stop:nth-child(1){stop-color:#31a9aa}
+[data-skin="lumi-vocal"] #hairShadow stop:nth-child(2){stop-color:#12585f}
+[data-skin="lumi-vocal"] #iris stop:nth-child(1){stop-color:#15404a}
+[data-skin="lumi-vocal"] #iris stop:nth-child(2){stop-color:#209fa3}
+[data-skin="lumi-vocal"] #iris stop:nth-child(3){stop-color:#36d9cc}
+[data-skin="lumi-vocal"] #jacket stop:nth-child(1){stop-color:#586771}
+[data-skin="lumi-vocal"] #jacket stop:nth-child(2){stop-color:#252c36}
+[data-skin="lumi-vocal"] #trim stop:nth-child(1){stop-color:#39c5bb}
+[data-skin="lumi-vocal"] #trim stop:nth-child(2){stop-color:#7ff7ef}
+
+[data-skin="lumi-vocal"] .vocal-eye-shape{transform:scale(1.08,.74)}
+[data-skin="lumi-vocal"] [fill="#493653"]{fill:#263343}
+[data-skin="lumi-vocal"] #skin stop:last-child{stop-color:#f2cfc9}
