@@ -100,4 +100,40 @@ def render():
     ET.SubElement(stage_art, ns+"path", {"d":"M19 26v-9l8-2v9m-8 2q-5 3-6 0t6-2m8 0q-5 3-6 0t6-2M244 40l1-4 1 4 4 1-4 1-1 4-1-4-4-1Z"})
     for x,h in enumerate((3,7,12,9,16,6,3)):
         ET.SubElement(stage_art,ns+"path",{"d":f"M{242+x*3} 177v-{h}"})
+    # 插画切片统一使用设定稿坐标，所有表情共用原控制器。
+    illustration = ET.SubElement(root, ns+"svg", {
+        "class":"vocal-portrait", "viewBox":"0 0 1312 1200",
+        "width":"270", "height":"270", "preserveAspectRatio":"xMidYMid slice"
+    })
+    defs = ET.SubElement(illustration, ns+"defs")
+    ET.SubElement(defs, ns+"image", {"id":"vocal-art","href":"./assets/lumi/vocal.jpg",
+        "width":"1312","height":"1200","preserveAspectRatio":"none"})
+    ET.SubElement(illustration, ns+"use", {"href":"#vocal-art"})
+    def patch(name, curve, target):
+        clip = ET.SubElement(defs, ns+"clipPath", {"id":name})
+        ET.SubElement(clip, ns+"path", {"d":curve})
+        group = ET.SubElement(target, ns+"g", {"clip-path":"url(#"+name+")"})
+        ET.SubElement(group, ns+"use", {"href":"#vocal-art"})
+    for name, curve in [
+        ("left","M0 93Q95 57 221 71Q338 -21 332 107L228 450Q180 705 70 973L0 1090Z"),
+        ("right","M1312 77Q1197 42 1105 83Q1003 0 982 111L1080 461Q1120 730 1242 980L1312 1085Z")
+    ]:
+        tail = ET.SubElement(illustration, ns+"g", {"class":"portrait-tail "+name})
+        patch("tail-"+name, curve, tail)
+    for name, curve, lid in [
+        ("left","M380 470Q502 432 570 484L610 533Q527 565 454 540Z","M426 495Q494 549 590 520"),
+        ("right","M724 523Q776 437 897 450L949 464L872 534Q787 550 724 523Z","M739 521Q817 540 900 478")
+    ]:
+        ET.SubElement(illustration, ns+"path", {"d":curve,"fill":"#f5dbd7"})
+        ET.SubElement(illustration, ns+"path", {"d":lid,"stroke":"#594552","fill":"none","stroke-width":"5"})
+        eye = ET.SubElement(illustration, ns+"g", {"class":"portrait-eye lumi-eye"})
+        moving = ET.SubElement(eye, ns+"g", {"class":"portrait-gaze lumi-pupil"})
+        patch("eye-"+name,curve,moving)
+    mouth = ET.SubElement(illustration, ns+"g", {"class":"portrait-expression"})
+    ET.SubElement(mouth, ns+"ellipse", {"cx":"670","cy":"695","rx":"62","ry":"20","fill":"#f9e3df"})
+    for mood, curve in [("happy","M621 685Q670 710 717 681Q675 738 621 685Z"),
+                        ("surprised","M656 696a13 16 0 1 0 26 0a13 16 0 1 0 -26 0"),
+                        ("focused","M635 698Q668 696 704 695"),("sleepy","M646 698Q669 705 690 697")]:
+        ET.SubElement(mouth, ns+"path", {"class":"lumi-mouth-"+mood,"d":curve,
+            "fill":"#ae6b78" if mood in ("happy","surprised") else "none","stroke":"#975e6a","stroke-width":"2"})
     return ET.tostring(root, encoding="unicode")

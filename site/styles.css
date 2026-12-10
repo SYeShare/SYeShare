@@ -233,3 +233,12 @@ h1{font-size:clamp(32px,4.5vw,58px);line-height:1.24;margin:18px 0 22px;letter-s
 [data-skin="lumi-vocal"] .vocal-eye-shape{transform:scale(1.08,.74)}
 [data-skin="lumi-vocal"] [fill="#493653"]{fill:#263343}
 [data-skin="lumi-vocal"] #skin stop:last-child{stop-color:#f2cfc9}
+
+.vocal-portrait,.portrait-expression{display:none}
+[data-skin="lumi-vocal"] .vocal-portrait{display:inline}
+[data-skin="lumi-vocal"] .lumi-rig>g{display:none}
+[data-skin="lumi-vocal"]:not([data-mood="normal"]) .portrait-expression{display:inline}
+.portrait-eye{transform-box:view-box;transform-origin:50% 42%}
+.portrait-tail{transform-origin:20% 12%;animation:portrait-sway 6s ease-in-out infinite alternate}
+.portrait-tail.right{transform-origin:80% 12%;animation-delay:-2s}
+@keyframes portrait-sway{to{transform:rotate(.28deg)}}
