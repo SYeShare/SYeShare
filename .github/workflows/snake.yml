@@ -37,6 +37,12 @@ jobs:
         run: python3 scripts/generate_lumi.py --daily-only
       - name: Refresh curated public projects
         run: python3 -B scripts/sync_projects.py
+      - name: Refresh approved RPG batch (skip before initialization)
+        run: python3 -B scripts/sync_rpg.py --auto
+        env:
+          RPG_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate RPG batch
+        run: python3 -B scripts/sync_rpg.py --check
       - name: Publish generated snake SVGs
         uses: crazy-max/ghaction-github-pages@df5cc2bfa78282ded844b354faee141f06b41865 # v4
         with:
@@ -49,6 +55,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- assets/generated/developer-stats.svg assets/generated/contribution-city.svg assets/generated/greeting-dark.svg assets/generated/greeting-light.svg assets/generated/projects.json assets/generated/growing-snake-light.svg assets/generated/growing-snake-dark.svg
+          if [ -f assets/rpg/ledger.json ]; then
+            git add -- assets/rpg/ledger.json assets/rpg/batch.json assets/generated/rpg-state.json assets/generated/rpg-status-dark.svg assets/generated/rpg-status-light.svg
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(profile): refresh public data cards"
             git push origin HEAD:main

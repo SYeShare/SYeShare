@@ -9,15 +9,20 @@ from scripts import render_rpg as r, build_site as b
 class RpgRenderTests(unittest.TestCase):
     def test_pending_svg_and_readme(self):
         view=r.load_view()
-        self.assertEqual(view["mode"],"pending")
+        self.assertIn(view["mode"],{"pending","live"})
         for theme in r.THEMES:
             svg=r.render_svg(view,theme)
             path=b.ROOT/f"assets/generated/rpg-status-{theme}.svg"
-            self.assertEqual(path.read_text(encoding="utf-8"),svg)
-            ET.fromstring(svg)
-            self.assertIn("AWAITING INITIALIZATION",svg)
-            self.assertIn("Lv. —",svg)
-            self.assertNotIn("220",svg)
+            actual=path.read_text(encoding="utf-8")
+            ET.fromstring(actual)
+            if view["mode"]=="pending":
+                self.assertEqual(actual,svg)
+                self.assertIn("AWAITING INITIALIZATION",svg)
+                self.assertIn("Lv. —",svg)
+            else:
+                from scripts.sync_rpg import check_batch
+                self.assertIsNotNone(check_batch())
+            self.assertNotIn("SYNTHETIC PREVIEW",actual)
             self.assertIn(path.name,(b.ROOT/"README.md").read_text(encoding="utf-8"))
     def test_synthetic_preview(self):
         view=r.load_view(preview=True)
@@ -48,8 +53,10 @@ class RpgRenderTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             out=b.build(Path(tmp)/"site")
             html=(out/"index.html").read_text(encoding="utf-8")
-            self.assertIn('data-rpg-mode="pending"',html)
-            self.assertIn("尚未发放真实经验",html)
+            mode=r.load_view()["mode"]
+            self.assertIn(f'data-rpg-mode="{mode}"',html)
+            if mode=="pending":
+                self.assertIn("尚未发放真实经验",html)
             self.assertNotIn("SYNTHETIC PREVIEW",html)
             self.assertNotIn('<!-- RPG_PANEL -->',html)
             self.assertEqual(html.count("data-skill="),6)

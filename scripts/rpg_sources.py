@@ -1,4 +1,4 @@
-"""Read-only RPG public sources. No credentials, ledger or publishing side effects."""
+"""Read-only RPG public sources. No ledger or publishing side effects."""
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 import json
@@ -67,6 +67,31 @@ def public_get(url):
         if response.geturl() != url:
             raise ValueError("Unexpected source redirect")
         return response.read().decode("utf-8"), response.headers.get("Link","")
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return None
+
+def actions_fetch(owner,token):
+    """Use the profile repository's Actions token only for approved REST GETs.
+    Calendar HTML is always anonymous; no redirect carries authorization.
+    """
+    owner=owner_name(owner)
+    if not isinstance(token,str) or not token:
+        raise ValueError("Missing Actions token")
+    opener=urllib.request.build_opener(NoRedirect())
+    allowed=re.compile(r"/(?:users/"+re.escape(owner)+r"/repos|repos/"+re.escape(owner)+r"/[A-Za-z0-9_.-]+/releases|repositories/[1-9][0-9]*/releases)")
+    def fetch(url):
+        if url.startswith(WEB+"/"):
+            return public_get(url)
+        parsed=urllib.parse.urlsplit(url)
+        if parsed.scheme!="https" or parsed.netloc!="api.github.com" or not allowed.fullmatch(parsed.path) or parsed.fragment:
+            raise ValueError("Unexpected authenticated REST route")
+        request=urllib.request.Request(url,headers={"User-Agent":"SYeShare-public-rpg/1.0",
+            "Accept":"application/vnd.github+json","Authorization":"Bearer "+token})
+        with opener.open(request,timeout=25) as response:
+            return response.read().decode("utf-8"),response.headers.get("Link","")
+    return fetch
 
 def collect_calendar(owner, today=None, fetch=public_get, enabled=False, previous_end=None):
     """Only enable explicitly after reviewing public activity-day visibility."""

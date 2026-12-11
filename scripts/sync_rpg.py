@@ -1,0 +1,197 @@
+"""Synchronize the approved public RPG ledger and its derived cards.
+
+Network-only production input; tests inject a fetcher into the pure orchestration.
+No automatic initialization. Dry runs never write files.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import os
+from pathlib import Path
+import tempfile
+import urllib.error
+from xml.etree import ElementTree as ET
+try:
+    from .rpg_config import ROOT, load_config
+    from .rpg_engine import new_ledger, update, validate_ledger, event_days
+    from .rpg_sources import collect_snapshot, public_get, actions_fetch
+    from .generate_rpg import encode, read_json
+    from .render_rpg import checked_state, render_svg, THEMES, load_view, source_path
+except ImportError:
+    from rpg_config import ROOT, load_config
+    from rpg_engine import new_ledger, update, validate_ledger, event_days
+    from rpg_sources import collect_snapshot, public_get, actions_fetch
+    from generate_rpg import encode, read_json
+    from render_rpg import checked_state, render_svg, THEMES, load_view, source_path
+
+LEDGER="assets/rpg/ledger.json"
+STATE="assets/generated/rpg-state.json"
+MANIFEST="assets/rpg/batch.json"
+CARDS={theme:f"assets/generated/rpg-status-{theme}.svg" for theme in THEMES}
+PAYLOADS=(LEDGER,STATE,*CARDS.values())
+PATHS=(*PAYLOADS,MANIFEST)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def targets(root):
+    root=Path(root).resolve()
+    result={name:root/name for name in PATHS}
+    if any(path.resolve()!=path or path.is_symlink() or (path.exists() and not path.is_file()) for path in result.values()):
+        raise ValueError("Unsafe RPG batch path")
+    return result
+
+def cards(state,rules,skills):
+    checked_state(state,rules,skills)
+    view={"mode":"live","state":state,"rules":rules,"skills":skills}
+    result={}
+    for theme,path in CARDS.items():
+        content=render_svg(view,theme).encode("utf-8")
+        ET.fromstring(content)
+        if len(content)>150*1024:
+            raise ValueError("RPG SVG exceeds size budget")
+        result[path]=content
+    return result
+
+def make_batch(ledger,state,rules,skills):
+    validate_ledger(ledger,rules)
+    checked_state(state,rules,skills)
+    if (state["total_xp"]!=sum(e["xp"] for e in ledger["events"].values())
+        or state["as_of"]!=ledger["observed_on"]
+        or state["tracking_start"]!=ledger["tracking_start"]
+        or state["coverage"]["calendar_end"]!=ledger["calendar_end"]
+        or state["coverage"]["gap_count"]!=len(ledger["coverage_gaps"])):
+        raise ValueError("Ledger and state mismatch")
+    known=ledger["tracking_start"] is not None
+    if known and (state["active_days"]!=len(event_days(ledger)) or state["longest_streak"]!=ledger["longest_streak"]):
+        raise ValueError("Ledger activity mismatch")
+    files={LEDGER:encode(ledger),STATE:encode(state),**cards(state,rules,skills)}
+    files[MANIFEST]=encode({"schema":1,"sha256":{name:sha(content) for name,content in files.items()}})
+    return files
+
+def canonical_bytes(path):
+    # Git on Windows may check out text as CRLF; verify normalized UTF-8 bytes.
+    return path.read_text(encoding="utf-8").encode("utf-8")
+
+def check_batch(root=ROOT):
+    root=Path(root).resolve()
+    rules,skills=load_config(root)
+    files=targets(root)
+    exists=[files[name].exists() for name in (LEDGER,STATE,MANIFEST)]
+    if not any(exists):
+        view=load_view(root)
+        for theme,name in CARDS.items():
+            if canonical_bytes(files[name])!=render_svg(view,theme).encode("utf-8"):
+                raise ValueError("Invalid pending RPG cards")
+        return None
+    if not all(exists) or not all(path.exists() for path in files.values()):
+        raise ValueError("Incomplete RPG batch; restore last valid commit")
+    ledger=read_json(files[LEDGER])
+    state=read_json(files[STATE])
+    expected=make_batch(ledger,state,rules,skills)
+    if any(canonical_bytes(files[name])!=content for name,content in expected.items()):
+        raise ValueError("RPG batch mismatch; restore last valid commit")
+    return ledger,state
+
+def write_batch(root,files,replace=os.replace):
+    """Stage all files and roll back ordinary write failures; manifest last.
+    The manifest detects interruption, not a multi-file atomic transaction.
+    """
+    if set(files)!=set(PATHS):
+        raise ValueError("Incomplete batch payload")
+    destinations=targets(root)
+    before={name:p.read_bytes() if p.exists() else None for name,p in destinations.items()}
+    with tempfile.TemporaryDirectory(prefix=".rpg-stage-",dir=root) as tmp:
+        stage=Path(tmp)
+        for i,name in enumerate(PATHS):
+            (stage/str(i)).write_bytes(files[name])
+            if before[name] is not None:
+                (stage/f"old-{i}").write_bytes(before[name])
+        changed=[]
+        try:
+            for i,name in enumerate(PATHS):
+                path=destinations[name]
+                if before[name]!=files[name]:
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    replace(stage/str(i),path)
+                    changed.append((i,name))
+            check_batch(root)
+        except Exception:
+            for i,name in reversed(changed):
+                path=destinations[name]
+                if before[name] is None:
+                    path.unlink()
+                else:
+                    os.replace(stage/f"old-{i}",path)
+            raise
+
+def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=False,
+                fetch=public_get,today=None,replace=os.replace):
+    root=Path(root).resolve()
+    for name in ("config/rpg/rules.json","config/rpg/skills.json"):
+        source_path(root,name)
+    rules,skills=load_config(root)
+    existing=check_batch(root)
+    if existing is None:
+        if auto:
+            return None
+        if not (dry_run or initialize):
+            raise ValueError("No real ledger; explicit initialization required")
+        ledger=new_ledger(rules)
+    else:
+        if initialize:
+            raise ValueError("Already initialized; refusing reset")
+        ledger=existing[0]
+    # Once enabled, the anonymous public calendar cannot silently become unknown.
+    calendar=calendar or ledger["calendar_end"] is not None
+    snapshot=collect_snapshot(rules["owner"],today,fetch,calendar,ledger["calendar_end"])
+    result,state=update(ledger,snapshot,rules,skills)
+    files=make_batch(result,state,rules,skills)
+    report={"as_of":state["as_of"],"calendar_status":state["coverage"]["status"],
+            "calendar_end":state["coverage"]["calendar_end"],"tracking_start":state["tracking_start"],
+            "active_days":state["active_days"],"public_projects":state["public_projects"],
+            "public_stars":state["public_stars"],"formal_releases":state["formal_releases"],
+            "new_events":len(result["events"])-len(ledger["events"]),
+            "total_xp":state["total_xp"],"level":state["level"]}
+    if not dry_run:
+        write_batch(root,files,replace)
+    return report
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    modes=parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--dry-run",action="store_true",help="Read and calculate without writing")
+    modes.add_argument("--initialize",action="store_true",help="Initialize only after approving public ledger")
+    modes.add_argument("--auto",action="store_true",help="Refresh existing ledger, skip if pending")
+    modes.add_argument("--enable-calendar",action="store_true",help="Enable visible activity dates on an existing ledger")
+    modes.add_argument("--check",action="store_true",help="Verify existing or pending batch offline")
+    parser.add_argument("--calendar",action="store_true",help="Opt in to anonymous visible activity dates")
+    parser.add_argument("--approve-public-ledger",action="store_true",help="Confirm public history contains event IDs and active dates")
+    args=parser.parse_args()
+    if (args.initialize or args.enable_calendar) and not args.approve_public_ledger:
+        parser.error("Initialization/calendar opt-in requires --approve-public-ledger")
+    if args.calendar and not (args.dry_run or (args.initialize and args.approve_public_ledger)):
+        parser.error("Calendar may only be newly enabled at approved initialization; existing mode persists")
+    try:
+        if args.check:
+            print("RPG batch valid:", "initialized" if check_batch() else "pending")
+            return
+        fetch=public_get
+        if (args.auto or args.dry_run) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
+            fetch=actions_fetch('SYeShare',os.environ['RPG_ACTIONS_TOKEN'])
+        report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch)
+        if report is None:
+            print("RPG pending initialization; no network or write")
+        else:
+            print("RPG "+("READ-ONLY PREVIEW" if args.dry_run else "updated"))
+            print(encode(report).decode("utf-8"),end="")
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"RPG source failed: HTTP {exc.code}; no batch published")
+    except urllib.error.URLError:
+        raise SystemExit("RPG source failed: network/TLS error; no batch published")
+    except (ValueError,KeyError,TypeError,OSError) as exc:
+        # Do not include raw API payloads or credential-bearing headers in logs.
+        raise SystemExit(f"RPG update refused ({type(exc).__name__}); inspect source/batch locally")
+
+if __name__=="__main__":
+    main()

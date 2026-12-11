@@ -13,11 +13,13 @@ try:
     from .project_cards import render as render_projects
     from .compact_city import compact_city
     from .render_rpg import load_view, render_html
+    from .sync_rpg import check_batch
 except ImportError:  # direct script invocation
     from lumi_rig import render as render_lumi
     from project_cards import render as render_projects
     from compact_city import compact_city
     from render_rpg import load_view, render_html
+    from sync_rpg import check_batch
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -40,6 +42,8 @@ def build(out, root=ROOT, rpg_preview=False):
     root = Path(root).resolve()
     if rpg_preview and (requested!=out or not out.is_relative_to(root / '.build' / 'rpg-preview' / 'site')):
         raise ValueError('Synthetic site must be built under .build/rpg-preview/site')
+    if not rpg_preview:
+        check_batch(root)
     rpg=render_html(load_view(root,preview=rpg_preview))
     if requested.is_relative_to(root) and not out.is_relative_to(root / ".build") and requested.is_relative_to(root / ".build"):
         raise ValueError("Build output escapes .build through a link")

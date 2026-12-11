@@ -9,6 +9,8 @@ on:
       - 'assets/generated/**'
       - 'scripts/build_site.py'
       - 'scripts/render_rpg.py'
+      - 'scripts/sync_rpg.py'
+      - 'assets/rpg/**'
       - 'scripts/rpg_*.py'
       - 'scripts/generate_rpg.py'
       - 'config/rpg/**'
@@ -51,6 +53,8 @@ jobs:
           persist-credentials: false
       - name: Validate source and publishing allowlist
         run: python3 -B -m unittest discover -s tests -v
+      - name: Verify RPG batch without publishing ledger
+        run: python3 -B scripts/sync_rpg.py --check
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Build static site

@@ -1,0 +1,155 @@
+import json
+import os
+import shutil
+import unittest
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+from scripts import sync_rpg as s, rpg_sources as src, render_rpg as r, build_site as b
+
+DAY=date(2026,12,11)
+def fetch(url):
+    if url.startswith(src.WEB):
+        year=int(url.split("from=")[1][:4])
+        active={"2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10"}
+        return "".join(f'<td class="ContributionCalendar-day" data-date="{d.isoformat()}" data-level="{int(d.isoformat() in active)}"></td>' for d in sorted(src.days(date(year,1,1),date(year,12,31)))),""
+    if "/users/" in url:
+        return json.dumps([dict(id=1,name="FixtureRepo",owner={"login":"SYeShare"},private=False,visibility="public",fork=False,archived=False,stargazers_count=2)]),""
+    if "/releases?" in url:
+        return json.dumps([dict(id=10,draft=False,prerelease=False,published_at="2026-12-01T00:00:00Z")]),""
+    raise AssertionError(url)
+
+class SyncTests(unittest.TestCase):
+    def setUp(self):
+        temp=TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name).resolve()
+        shutil.copytree(s.ROOT/"config",self.root/"config")
+        folder=self.root/"assets/generated"
+        folder.mkdir(parents=True)
+        view=r.load_view(self.root)
+        for theme,name in s.CARDS.items():
+            (self.root/name).write_bytes(r.render_svg(view,theme).encode("utf-8"))
+    def sync(self,**kw):
+        return s.synchronize(self.root,today=DAY,fetch=fetch,**kw)
+    def contents(self):
+        return {name:(self.root/name).read_bytes() if (self.root/name).exists() else None for name in s.PATHS}
+    def test_pending_auto_no_network(self):
+        before=self.contents()
+        f=Mock(side_effect=AssertionError)
+        self.assertIsNone(s.synchronize(self.root,auto=True,fetch=f,today=DAY))
+        f.assert_not_called()
+        self.assertEqual(before,self.contents())
+        self.assertIsNone(s.check_batch(self.root))
+    def test_dry_run_and_replay(self):
+        before=self.contents()
+        preview=self.sync(dry_run=True,calendar=True)
+        self.assertEqual(preview["total_xp"],220)
+        self.assertEqual(preview["active_days"],7)
+        self.assertEqual(before,self.contents())
+        self.assertEqual(self.sync(initialize=True,calendar=True),preview)
+        first=self.contents()
+        replay=self.sync(auto=True)
+        self.assertEqual(replay["new_events"],0)
+        self.assertEqual(replay["total_xp"],220)
+        self.assertEqual(first,self.contents())
+        ledger,state=s.check_batch(self.root)
+        self.assertEqual(state["level"],3)
+        self.assertNotIn("FixtureRepo",json.dumps(ledger))
+        self.assertNotIn("events",state)
+        self.assertIn(b"PUBLIC ACTIVITY",first[s.CARDS["dark"]])
+        with self.assertRaises(ValueError):
+            self.sync(initialize=True)
+    def test_unknown_calendar_then_enable(self):
+        result=self.sync(initialize=True)
+        self.assertEqual(result["total_xp"],100)
+        self.assertIsNone(result["active_days"])
+        self.assertEqual(self.sync(calendar=True)["total_xp"],220)
+        self.assertEqual(self.sync(auto=True)["total_xp"],220)
+    def test_source_failure_preserves_batch(self):
+        self.sync(initialize=True)
+        before=self.contents()
+        with self.assertRaises(TimeoutError):
+            s.synchronize(self.root,auto=True,today=DAY,fetch=Mock(side_effect=TimeoutError))
+        self.assertEqual(before,self.contents())
+    def test_rollback_every_target(self):
+        before=self.contents()
+        for target in s.PATHS:
+            def replace(a,b):
+                if b.relative_to(self.root).as_posix()==target:
+                    raise OSError("simulated replace failure")
+                os.replace(a,b)
+            with self.assertRaises(OSError):
+                self.sync(initialize=True,calendar=True,replace=replace)
+            self.assertEqual(before,self.contents())
+            self.assertIsNone(s.check_batch(self.root))
+    def test_existing_batch_rollback(self):
+        self.sync(initialize=True,calendar=True)
+        before=self.contents()
+        def replace(a,b):
+            if b.relative_to(self.root).as_posix()==s.MANIFEST:
+                raise OSError("manifest replacement failed")
+            os.replace(a,b)
+        with self.assertRaises(OSError):
+            s.synchronize(self.root,auto=True,today=date(2026,12,12),fetch=fetch,replace=replace)
+        self.assertEqual(before,self.contents())
+        self.assertIsNotNone(s.check_batch(self.root))
+
+    def test_partial_or_tampered_batch_rejected(self):
+        self.sync(initialize=True)
+        for name in s.PATHS:
+            path=self.root/name
+            before=path.read_bytes()
+            path.write_bytes(before+b" ")
+            with self.assertRaises(ValueError):
+                s.check_batch(self.root)
+            path.write_bytes(before)
+        (self.root/s.MANIFEST).unlink()
+        with self.assertRaises(ValueError):
+            self.sync(auto=True)
+    def test_crlf_checkout_valid(self):
+        self.sync(initialize=True)
+        for name in s.PATHS:
+            path=self.root/name
+            path.write_bytes(path.read_bytes().replace(b"\n",b"\r\n"))
+        self.assertIsNotNone(s.check_batch(self.root))
+    def test_actual_site_build_excludes_batch(self):
+        # Full disposable source tree, with a mock-derived batch never published.
+        for folder in ("site","assets"):
+            shutil.copytree(s.ROOT/folder,self.root/folder,dirs_exist_ok=True)
+        shutil.copyfile(s.ROOT/"VERSION",self.root/"VERSION")
+        for name in (s.LEDGER,s.STATE,s.MANIFEST):
+            (self.root/name).unlink(missing_ok=True)
+        for theme,name in s.CARDS.items():
+            (self.root/name).write_bytes(r.render_svg(r.load_view(self.root),theme).encode("utf-8"))
+        self.sync(initialize=True,calendar=True)
+        out=b.build(self.root/".build/site",self.root)
+        html=(out/"index.html").read_text(encoding="utf-8")
+        self.assertIn('data-rpg-mode="live"',html)
+        self.assertIn('id="rpg-xp">220',html)
+        self.assertFalse(any(p.name in {"ledger.json","batch.json","rpg-state.json","rpg_synthetic.json"} for p in out.rglob("*")))
+        (self.root/s.MANIFEST).unlink()
+        with self.assertRaisesRegex(ValueError,"Incomplete RPG batch"):
+            b.build(self.root/".build/second",self.root)
+
+class TokenTests(unittest.TestCase):
+    def test_token_only_rest_and_no_redirect(self):
+        with patch.object(src.urllib.request,"build_opener") as opener, patch.object(src,"public_get",return_value=("html","")) as anon:
+            response=opener.return_value.open.return_value.__enter__.return_value
+            response.read.return_value=b"[]"
+            response.headers={}
+            f=src.actions_fetch("SYeShare","fake-test-token")
+            self.assertIsInstance(opener.call_args.args[0],src.NoRedirect)
+            self.assertEqual(f(src.API+"/users/SYeShare/repos?type=owner"),("[]",""))
+            req=opener.return_value.open.call_args.args[0]
+            self.assertEqual(req.get_header("Authorization"),"Bearer fake-test-token")
+            self.assertEqual(f(src.WEB+"/users/SYeShare/contributions"),("html",""))
+            anon.assert_called_once()
+            for url in ("https://example.invalid/users/SYeShare/repos",src.API+"/user/repos",src.API+"/repos/Other/repo/releases"):
+                with self.assertRaises(ValueError):
+                    f(url)
+            self.assertEqual(opener.return_value.open.call_count,1)
+
+if __name__=="__main__":
+    unittest.main()

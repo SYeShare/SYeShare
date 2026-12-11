@@ -84,7 +84,7 @@ def load_view(root=ROOT,preview=False,today=None):
         raise ValueError("Unsafe RPG snapshot path")
     if not path.exists():
         return {"mode":"pending","state":None,"rules":rules,"skills":skills}
-    # Real publication is enabled only in the later synchronization stage.
+    # Published batches are verified by the workflow before building Pages.
     # A malformed snapshot is shown as unavailable, never as zero or fixture data.
     try:
         state=checked_state(read_json(source_path(root,"assets/generated/rpg-state.json")),rules,skills)

@@ -10,6 +10,7 @@ import sys
 import shutil
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.build_site import build, ROOT
+from scripts import sync_rpg, render_rpg
 
 CHECK=r"""
 (async()=>{
@@ -55,6 +56,12 @@ def main():
         base=Path(tmp).resolve()
         root=base/"source"
         shutil.copytree(ROOT,root,ignore=shutil.ignore_patterns(".git",".build","__pycache__"))
+        # This is a deliberately pending fixture even after real initialization.
+        for name in (sync_rpg.LEDGER,sync_rpg.STATE,sync_rpg.MANIFEST):
+            (root/name).unlink(missing_ok=True)
+        view=render_rpg.load_view(root)
+        for theme,name in sync_rpg.CARDS.items():
+            (root/name).write_bytes(render_rpg.render_svg(view,theme).encode("utf-8"))
         out=build(base/"site",root)
         preview=build(root/".build/rpg-preview/site",root,rpg_preview=True)
         shutil.copytree(preview,out/"preview")
