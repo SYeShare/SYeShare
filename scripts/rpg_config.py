@@ -21,13 +21,15 @@ def load_config(root=ROOT):
     return rules, skills
 
 def validate_rules(rules):
-    if integer(rules["schema"], 1) != 1 or integer(rules["rules_version"], 1) != 1:
-        raise ValueError("Unsupported RPG rules version")
+    if integer(rules["schema"], 1) != 1:
+        raise ValueError("Unsupported RPG rules schema")
+    integer(rules["rules_version"], 1)
     if not isinstance(rules["owner"], str) or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", rules["owner"]):
         raise ValueError("Invalid owner")
     if integer(rules["backfill_days"], 1) != 365:
         raise ValueError("Rule v1 requires a 365-day window")
-    integer(rules["xp_per_level"], 1)
+    if integer(rules["xp_per_level"], 1) != 100:
+        raise ValueError("Schema v1 requires 100 XP per level")
     if set(rules["rewards"]) != REWARDS:
         raise ValueError("Unexpected reward IDs")
     for value in rules["rewards"].values():

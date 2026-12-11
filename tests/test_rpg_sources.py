@@ -20,7 +20,7 @@ class ConfigTests(unittest.TestCase):
         rules,skills=config.load_config()
         self.assertEqual(rules["rewards"]["day"],10)
         self.assertEqual(len(skills["skills"]),6)
-        for change in ({"xp_per_level":True},{"backfill_days":0},{"rules_version":99},{"titles":[{"level":2,"title":"bad"}]}):
+        for change in ({"xp_per_level":True},{"backfill_days":0},{"rules_version":0},{"titles":[{"level":2,"title":"bad"}]}):
             with self.assertRaises(ValueError):
                 config.validate_rules(rules|change)
         bad=copy.deepcopy(skills)

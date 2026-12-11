@@ -164,6 +164,24 @@ rpg-state.json 仅公开展示必要汇总：schema、rules_version、owner、as
 4. 在临时目录生成全部账本、快照、双主题资源；校验 JSON/SVG、快照与账本一致性、资源体积、HTML 转义及发布白名单。全部成功后替换目标文件；单文件 replace 不等于跨文件事务，异常时恢复旧文件/退出不提交，Actions 仅提交完整通过验证的同一批产物。
 5. 相同输入同一规则重复执行应无新增 XP，除必要数据截止日/实际指标变化外输出确定性；事件排序、序列化、资源均稳定。网络超时、429/403、分页中断、错误响应和写入失败不得发布半成品。
 
+### 5.4 B2 实施记录（2026-12-11）
+
+- rpg_engine.py 实现显式初始化、校验、规则迁移、经验及等级计算、连续日统计和过期视图。实际 schema=1 增加 calendar_end、coverage_gaps、observed_on；首次可信日期同步固定 tracking_start。原事件 XP 不因日历滚动、仓库改名或 Star 下降而撤销。
+- 当前连续依据最新完整窗口；累计活跃和最长连续依据历史已观察活跃日。曾启用的日期源变为 unknown 时拒绝更新，首次 unknown 可独立计算公开项目奖励。过期视图根据 UTC 日期标记 stale，当前连续为 null。
+- 规则 schema=1 支持正整数版本显式向前迁移，固定 100 XP/级，旧事件 XP 不变；实际迁移 CLI 尚未提供。成就、家具由后续阶段扩展。技能证据仅保留已确认且仍合格、未归档的公开项目。
+- generate_rpg.py 当前仅接受 synthetic=true 的离线夹具，输出限定 .build/rpg-preview。双文件暂存再替换，普通写入异常恢复旧文件；突然断电/终止可能产生不一致，读取时验证账本摘要及 XP 并拒绝继续。单写入者预览不是跨文件原子事务。真实联网及 SVG 同批发布待 B3。
+- 合成示例 7 个连续活跃日、1 个项目、1 个 Release 和首次 Star，220 XP / Lv.3，非真实 SYeShare 数据。CLI 重放账本 SHA256 不变，专项 31/31，全量 58/59（1 Windows 权限跳过），构建 12 文件。未修改现有页面、工作流或真实账本。
+
+离线预览（首次选择未用目录）：
+
+```powershell
+py -3 -B scripts/generate_rpg.py --offline-fixture tests/fixtures/rpg_synthetic.json --out .build/rpg-preview/demo --initialize --dry-run
+py -3 -B scripts/generate_rpg.py --offline-fixture tests/fixtures/rpg_synthetic.json --out .build/rpg-preview/demo --initialize
+py -3 -B scripts/generate_rpg.py --offline-fixture tests/fixtures/rpg_synthetic.json --out .build/rpg-preview/demo
+```
+
+真实初始化仍需来源与公开范围确认，合成夹具和预览账本不得发布。
+
 ## 6. v1.1.0 RPG 面板
 
 README 在 Activity 区附近新增一组 picture 深浅色 SVG（不删除当前数据卡、蛇和城市）。英文短标签避免字体渲染差异，标题/alt 包含数据含义；900px 级 viewBox 延续现有画幅，静态即可读，禁止依赖 JS 或外部字体。显示等级、称号、进度条、累计 XP、升级剩余、活跃日与公开项目汇总、数据截止日。Pages 新增 RPG 区及导航锚点，CSS 复用主题 token；构建期渲染基础摘要，JS 渐进增强技能分支和规则说明，JSON 请求失败仍展示最后有效静态摘要。技能链接仅来自已审核公开链接。
