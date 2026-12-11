@@ -177,7 +177,7 @@ def main():
             print("RPG batch valid:", "initialized" if check_batch() else "pending")
             return
         fetch=public_get
-        if (args.auto or args.dry_run) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
+        if (args.auto or args.dry_run or args.initialize or args.enable_calendar) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
             fetch=actions_fetch('SYeShare',os.environ['RPG_ACTIONS_TOKEN'])
         report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch)
         if report is None:

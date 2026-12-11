@@ -285,6 +285,14 @@ py -3 -B scripts/sync_rpg.py --dry-run --calendar
 
 确认公开范围且真实 dry-run 成功后，才可显式执行 `--initialize --approve-public-ledger`（如同时同意公开可见日期则另加 `--calendar`）；已初始化不得重置。已有账本自动刷新使用 `--auto`，日历启用状态随账本保留。真实数据仍待用户批准初始化及实际线上验收。
 
+### 10.2 真实数据试运行与初始化（2026-12-11）
+
+用户提供的 GitHub Actions 只读运行日志确认：as_of=2026-12-11，tracking_start=2025-12-11，calendar_end=2026-12-10，calendar_status=complete，active_days=10，public_projects=3，public_stars=0，formal_releases=0，new_events=13，total_xp=250，level=3。该结果为真实只读计算，不是已写入账本的经验。非空 Release 和分页仍由离线夹具验证。用户已明确同意将公开可见活跃日期及项目/Release 事件 ID 保存到公开 Git 历史。
+
+新增 rpg-initialize.yml：仅手动运行 main，勾选 approve_public_ledger 后执行；与每日同步共用 contribution-snake 串行组，读取最新 main，使用 Actions token 获取受限 REST 数据，匿名读取日历。先校验现有批次，再初始化、校验、重放真实同步、校验并构建站点，最后显式提交五份生成文件并非强推；已初始化时拒绝重复初始化。Pages 增加初始化工作流成功触发入口。若重放期间实际数据变化，新增真实事件允许增加 XP；不应重发旧事件。首次真实写入与远端部署待实际运行，不将用户提供的汇总伪造为事件账本。
+
+本批全量测试 75/76 通过（Windows 符号链接权限跳过 1），同步专项 11/11；本地批次校验及 12 文件构建通过。未实际执行远端初始化。操作见维护说明。
+
 ## 11. 测试、发布门槛
 
 按 [开发任务与验收清单](RPG养成系统开发任务与验收清单.md) 记录实际结果。主要自动化：日期与分页夹具、重复同步、窗口滚出、迟到日期、规则升级、成就奖励与家具解锁边界、损坏账本、临时输出失败、离线确定性、XML 与资源链接、真实 Edge 页面交互与现有回归。禁止测试数据写入线上账本。

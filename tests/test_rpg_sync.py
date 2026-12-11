@@ -134,6 +134,21 @@ class SyncTests(unittest.TestCase):
             b.build(self.root/".build/second",self.root)
 
 class TokenTests(unittest.TestCase):
+    def test_initialize_cli_uses_actions_token_only_after_approval(self):
+        env={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":"SYeShare/SYeShare","RPG_ACTIONS_TOKEN":"fake-test-token"}
+        with patch.dict(os.environ,env,clear=True), patch.object(s,"actions_fetch") as make_fetch, patch.object(s,"synchronize",return_value=None) as sync:
+            with patch("sys.argv",["sync_rpg.py","--initialize","--calendar"]):
+                with self.assertRaises(SystemExit):
+                    s.main()
+            sync.assert_not_called()
+            make_fetch.assert_not_called()
+            with patch("sys.argv",["sync_rpg.py","--initialize","--calendar","--approve-public-ledger"]):
+                s.main()
+            make_fetch.assert_called_once_with("SYeShare","fake-test-token")
+            self.assertTrue(sync.call_args.kwargs["initialize"])
+            self.assertTrue(sync.call_args.kwargs["calendar"])
+            self.assertIs(sync.call_args.kwargs["fetch"],make_fetch.return_value)
+
     def test_token_only_rest_and_no_redirect(self):
         with patch.object(src.urllib.request,"build_opener") as opener, patch.object(src,"public_get",return_value=("html","")) as anon:
             response=opener.return_value.open.return_value.__enter__.return_value

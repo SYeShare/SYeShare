@@ -27,7 +27,7 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
   workflow_run:
-    workflows: ["Profile data and contribution snake"]
+    workflows: ["Profile data and contribution snake", "Initialize RPG public ledger"]
     types: [completed]
     branches: [main]
 permissions:
