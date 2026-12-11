@@ -71,6 +71,18 @@ $ whoami
 
 <img src="./assets/generated/developer-stats.svg" alt="公开仓库、获得的 Star、活跃天数与语言字节占比" width="100%" />
 
+### Developer RPG / 成长档案
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/generated/rpg-status-dark.svg">
+  <img src="./assets/generated/rpg-status-light.svg" alt="开发者 RPG 等级、经验及公开活动状态" width="100%" />
+</picture>
+
+<sub>游戏化成长指标，不代表技术能力。真实经验账本尚未初始化时显示待初始化，不使用演示数据冒充真实等级。</sub>
+
+[查看成长档案与技能分支 ↗](https://syeshare.github.io/SYeShare/#rpg)
+
+
 ### Contribution snake / 贪吃蛇
 
 <picture>

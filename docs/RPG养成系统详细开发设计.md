@@ -186,6 +186,13 @@ py -3 -B scripts/generate_rpg.py --offline-fixture tests/fixtures/rpg_synthetic.
 
 README 在 Activity 区附近新增一组 picture 深浅色 SVG（不删除当前数据卡、蛇和城市）。英文短标签避免字体渲染差异，标题/alt 包含数据含义；900px 级 viewBox 延续现有画幅，静态即可读，禁止依赖 JS 或外部字体。显示等级、称号、进度条、累计 XP、升级剩余、活跃日与公开项目汇总、数据截止日。Pages 新增 RPG 区及导航锚点，CSS 复用主题 token；构建期渲染基础摘要，JS 渐进增强技能分支和规则说明，JSON 请求失败仍展示最后有效静态摘要。技能链接仅来自已审核公开链接。
 
+### 6.1 B21–B24 实施记录（2026-12-11）
+
+- `scripts/render_rpg.py` 提供双主题 SVG 与静态 HTML 渲染，校验公开快照字段、等级公式、日期、技能证据；未初始化显示占位，损坏快照显示不可用，过期快照标注历史状态。README 使用双主题 picture；Pages 新增成长档案、六技能分支与经验规则。采用原生 details/progress，避免新增 JS 与运行时 JSON 请求；无脚本仍可浏览和展开详情。
+- 公开构建仅使用有效公开快照或未初始化状态，不读取合成夹具；预览需显式 `--rpg-preview` 且输出必须在 `.build/rpg-preview/site` 内。默认公开 SVG 由 `py -3 -B scripts/render_rpg.py --write-placeholder` 生成；真实快照存在时拒绝覆盖。真实账本未初始化，不发布示例数值。
+- 本地预览命令：`py -3 -B scripts/build_site.py --rpg-preview --out .build/rpg-preview/site --serve --open-browser`，导航进入成长档案；正常预览仍用原脚本。
+- 全量单测 64/65（1 Windows 符号链接权限跳过），新增渲染 6/6，公开与合成站点均构建 12 文件。Edge RPG、chat、snake 专项通过，四档布局验证通过；人工视觉、实际键盘及禁用 JS 浏览器验证留待综合验收。合成数据 Lv.3 / 220 EXP 非真实等级。Pages 路径触发已补充，真实同步及 SVG/账本同批发布待 B25–B29。
+
 ## 7. v1.1.1 成就收藏墙
 
 配置每条稳定 ID、类别、名称、说明、阈值、指标、奖励、稀有度、图标 ID；解锁只追加，已解锁日期为系统首次确认日期。首批 24 项：

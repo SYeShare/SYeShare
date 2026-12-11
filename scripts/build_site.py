@@ -12,10 +12,12 @@ try:
     from .lumi_rig import render as render_lumi
     from .project_cards import render as render_projects
     from .compact_city import compact_city
+    from .render_rpg import load_view, render_html
 except ImportError:  # direct script invocation
     from lumi_rig import render as render_lumi
     from project_cards import render as render_projects
     from compact_city import compact_city
+    from render_rpg import load_view, render_html
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
@@ -32,10 +34,13 @@ FILES = {
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",
 }
 
-def build(out, root=ROOT):
+def build(out, root=ROOT, rpg_preview=False):
     requested = Path(out).absolute()
     out = requested.resolve()
     root = Path(root).resolve()
+    if rpg_preview and (requested!=out or not out.is_relative_to(root / '.build' / 'rpg-preview' / 'site')):
+        raise ValueError('Synthetic site must be built under .build/rpg-preview/site')
+    rpg=render_html(load_view(root,preview=rpg_preview))
     if requested.is_relative_to(root) and not out.is_relative_to(root / ".build") and requested.is_relative_to(root / ".build"):
         raise ValueError("Build output escapes .build through a link")
     if out == root or out in root.parents or (out.is_relative_to(root) and not out.is_relative_to(root / ".build")):
@@ -68,7 +73,9 @@ def build(out, root=ROOT):
                 raise ValueError("Expected one project cards marker")
             if template.count("<!-- SITE_VERSION -->") != 3:
                 raise ValueError("Expected three version markers")
-            target.write_text(template.replace(marker, render_lumi()).replace("<!-- PROJECT_CARDS -->", cards).replace("<!-- SITE_VERSION -->", version), encoding="utf-8", newline="\n")
+            if template.count("<!-- RPG_PANEL -->") != 1:
+                raise ValueError("Expected one RPG panel marker")
+            target.write_text(template.replace(marker, render_lumi()).replace("<!-- PROJECT_CARDS -->", cards).replace("<!-- SITE_VERSION -->", version).replace("<!-- RPG_PANEL -->", rpg), encoding="utf-8", newline="\n")
         elif src == "assets/generated/contribution-city.svg":
             target.write_text(compact_city((root / src).read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
         else:
@@ -79,13 +86,14 @@ def build(out, root=ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / ".build" / "site")
+    parser.add_argument("--rpg-preview", action="store_true", help="Use marked synthetic data in isolated preview output")
     parser.add_argument("--serve", action="store_true", help="Serve the built site on localhost only")
     parser.add_argument("--open-browser", action="store_true", help="Open the local URL after binding")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if args.open_browser and not args.serve:
         parser.error("--open-browser requires --serve")
-    out = build(args.out)
+    out = build(args.out,rpg_preview=args.rpg_preview)
     print(f"Built {sum(p.is_file() for p in out.rglob('*'))} files: {out}", flush=True)
     if args.serve:
         handler = partial(SimpleHTTPRequestHandler, directory=str(out))
