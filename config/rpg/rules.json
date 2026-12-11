@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "rules_version": 1,
+  "owner": "SYeShare",
+  "backfill_days": 365,
+  "xp_per_level": 100,
+  "rewards": {
+    "day": 10,
+    "repo": 50,
+    "release": 30,
+    "star_first": 20,
+    "streak_7": 50,
+    "streak_30": 200
+  },
+  "titles": [
+    {
+      "level": 1,
+      "title": "初入工坊"
+    },
+    {
+      "level": 5,
+      "title": "代码学徒"
+    },
+    {
+      "level": 10,
+      "title": "赛博开发者"
+    },
+    {
+      "level": 20,
+      "title": "数字工匠"
+    },
+    {
+      "level": 30,
+      "title": "技术探索者"
+    },
+    {
+      "level": 50,
+      "title": "架构大师"
+    },
+    {
+      "level": 75,
+      "title": "星际创造者"
+    },
+    {
+      "level": 100,
+      "title": "赛博世界构建者"
+    }
+  ]
+}

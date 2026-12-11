@@ -88,6 +88,8 @@ Python 标准库 + 原生 CSS/JS/SVG。引擎不做网络、文件写入和 DOM 
 
 候选来源：GitHub GraphQL User.contributionsCollection.contributionCalendar.weeks.contributionDays，字段 date 与 contributionCount（仅用 count>0 判定活跃，非提交总数）。官方参考：[GitHub GraphQL Users](https://docs.github.com/en/graphql/reference/users)。
 
+**2026-12-11 数据适配实施记录：** 本地没有 GITHUB_TOKEN / GH_TOKEN，GraphQL 和 Actions 身份权限尚未验证。新增匿名公开日历适配器作为替代来源：GET https://github.com/users/SYeShare/contributions?from=YYYY-01-01&to=YYYY-12-31，HTMLParser 读取 ContributionCalendar-day 的 data-date 和 data-level（非零表示活跃）。真实请求跨年直接查询只返回目标年份，因此按年请求、校验全年日期集合后截取 UTC 365 日窗口。实测 2025-12-11 至 2026-12-10 共 365 日、10 个公开可见活跃日；不将等级当作提交量。该 HTML 接口不是稳定的 REST 合约，结构变化时失败，不猜日期。默认关闭日历采集并返回 unknown；明确启用前仍须确认公开聚合口径与账本暴露范围。REST 采用匿名请求、稳定 ID 与 Link 分页，实网目前 HTTP 403 rate limit exceeded，离线夹具已验证筛选与分页；实际仓库/Release 数据与 Actions 自动更新待后续验证。未初始化账本。
+
 - 使用最小权限的 Actions 服务身份试验公开可见口径；当前 GITHUB_TOKEN 是否能返回完整日历须在 A 阶段验证，不能假定可用。若失败，评估由用户明确授权的最小权限凭据或其他可核验公开日期来源；不得要求 repo 私有读取权限，不将凭据写入源码或前端。
 - GitHub 日历可能包含用户已公开展示的匿名私有活动数量，不能声称它严格等于公开仓库贡献。默认仅采集对外可见的活动日聚合，明确标注“GitHub 可见活跃日”；验证接口可见性、restrictedContributionsCount 等边界。禁止收集私有仓库名称、提交内容或未公开日历；如无法确认可见性，关闭活跃日采集并标记不可用，等待用户确认，不猜日期，不用 SVG 坐标或抓取时间替代。
 - 使用来源给出的 ISO 日期 YYYY-MM-DD 作为唯一键，不换算成浏览器本地日。同步窗口以 UTC 日期为锚，首次计划回填最近 365 个已结束的 UTC 日期；以后每次重读该窗口，以补迟到数据。当日尚未结束不用于连续天数结算。来源日期口径与 UTC 截止需用真实响应及边界夹具验证。

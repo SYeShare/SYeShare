@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "skills": [
+    {
+      "id": "cpp",
+      "label": "C++",
+      "confirmed": false,
+      "evidence": []
+    },
+    {
+      "id": "qt",
+      "label": "Qt",
+      "confirmed": false,
+      "evidence": []
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "confirmed": false,
+      "evidence": []
+    },
+    {
+      "id": "vision",
+      "label": "Vision",
+      "confirmed": false,
+      "evidence": []
+    },
+    {
+      "id": "ai",
+      "label": "AI",
+      "confirmed": false,
+      "evidence": []
+    },
+    {
+      "id": "web",
+      "label": "Web",
+      "confirmed": false,
+      "evidence": []
+    }
+  ]
+}
