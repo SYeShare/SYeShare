@@ -1,0 +1,84 @@
+{
+  "achievements": {},
+  "calendar_end": "2026-12-11",
+  "coverage_gaps": [],
+  "events": {
+    "day:2026-08-05": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-08-27": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-11-27": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-11-28": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-02": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-03": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-04": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-05": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-08": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-10": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "day:2026-12-11": {
+      "kind": "day",
+      "observed_on": "2026-12-12",
+      "xp": 10
+    },
+    "repo:1348256729": {
+      "kind": "repo",
+      "observed_on": "2026-12-12",
+      "xp": 50
+    },
+    "repo:1480193291": {
+      "kind": "repo",
+      "observed_on": "2026-12-12",
+      "xp": 50
+    },
+    "repo:156408291": {
+      "kind": "repo",
+      "observed_on": "2026-12-12",
+      "xp": 50
+    }
+  },
+  "furniture": {},
+  "longest_streak": 4,
+  "observed_on": "2026-12-12",
+  "owner": "SYeShare",
+  "rules_version": 1,
+  "schema": 1,
+  "tracking_start": "2025-12-12"
+}

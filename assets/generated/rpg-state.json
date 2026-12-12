@@ -1,0 +1,65 @@
+{
+  "achievements": [],
+  "active_days": 11,
+  "as_of": "2026-12-12",
+  "coverage": {
+    "calendar_end": "2026-12-11",
+    "gap_count": 0,
+    "status": "complete",
+    "window_days": 365
+  },
+  "current_streak": 2,
+  "formal_releases": 0,
+  "level": 3,
+  "level_xp": 60,
+  "longest_streak": 4,
+  "next_level_xp": 40,
+  "owner": "SYeShare",
+  "public_projects": 3,
+  "public_stars": 0,
+  "rules_version": 1,
+  "schema": 1,
+  "skills": [
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "cpp",
+      "label": "C++"
+    },
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "qt",
+      "label": "Qt"
+    },
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "python",
+      "label": "Python"
+    },
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "vision",
+      "label": "Vision"
+    },
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "ai",
+      "label": "AI"
+    },
+    {
+      "confirmed": false,
+      "evidence": [],
+      "id": "web",
+      "label": "Web"
+    }
+  ],
+  "title": "初入工坊",
+  "total_xp": 260,
+  "tracking_start": "2025-12-12",
+  "unlocked_furniture": [],
+  "xp_per_level": 100
+}
