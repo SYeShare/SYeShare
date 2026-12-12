@@ -4,10 +4,11 @@ Network-only production input; tests inject a fetcher into the pure orchestratio
 No automatic initialization. Dry runs never write files.
 """
 import argparse
-from datetime import datetime, timezone
+from copy import deepcopy
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import urllib.error
 from xml.etree import ElementTree as ET
@@ -70,7 +71,7 @@ def make_batch(ledger,state,rules,skills):
     return files
 
 def canonical_bytes(path):
-    # Git on Windows may check out text as CRLF; verify normalized UTF-8 bytes.
+    # Windows 上 Git 检出时可能转换为 CRLF，校验前统一换行并编码为 UTF-8。
     return path.read_text(encoding="utf-8").encode("utf-8")
 
 def check_batch(root=ROOT):
@@ -93,20 +94,25 @@ def check_batch(root=ROOT):
         raise ValueError("RPG batch mismatch; restore last valid commit")
     return ledger,state
 
+class RecoveryError(OSError):
+    """有文件未能还原，需要从保留的备份或上一有效提交恢复。"""
+
 def write_batch(root,files,replace=os.replace):
-    """Stage all files and roll back ordinary write failures; manifest last.
-    The manifest detects interruption, not a multi-file atomic transaction.
-    """
+    """先暂存再逐个替换，最后写清单。进程意外中断仍需用清单检查完整性。"""
     if set(files)!=set(PATHS):
         raise ValueError("Incomplete batch payload")
     destinations=targets(root)
     before={name:p.read_bytes() if p.exists() else None for name,p in destinations.items()}
-    with tempfile.TemporaryDirectory(prefix=".rpg-stage-",dir=root) as tmp:
-        stage=Path(tmp)
+    root=Path(root).resolve()
+    stage=Path(tempfile.mkdtemp(prefix=".rpg-stage-",dir=root))
+    keep=False
+    try:
         for i,name in enumerate(PATHS):
             (stage/str(i)).write_bytes(files[name])
             if before[name] is not None:
-                (stage/f"old-{i}").write_bytes(before[name])
+                backup=stage/"previous"/name
+                backup.parent.mkdir(parents=True,exist_ok=True)
+                backup.write_bytes(before[name])
         changed=[]
         try:
             for i,name in enumerate(PATHS):
@@ -114,16 +120,50 @@ def write_batch(root,files,replace=os.replace):
                 if before[name]!=files[name]:
                     path.parent.mkdir(parents=True,exist_ok=True)
                     replace(stage/str(i),path)
-                    changed.append((i,name))
+                    changed.append(name)
             check_batch(root)
-        except Exception:
-            for i,name in reversed(changed):
-                path=destinations[name]
-                if before[name] is None:
-                    path.unlink()
-                else:
-                    os.replace(stage/f"old-{i}",path)
+        except BaseException as error:
+            # 单个目标被占用时继续恢复其他文件。只在全部恢复后清理暂存目录。
+            keep=True
+            failed=[]
+            for name in reversed(changed):
+                try:
+                    if before[name] is None:
+                        destinations[name].unlink(missing_ok=True)
+                    else:
+                        os.replace(stage/"previous"/name,destinations[name])
+                except OSError:
+                    failed.append(name)
+            if failed:
+                raise RecoveryError(f"RPG rollback incomplete: {', '.join(failed)}. "
+                                    f"Keep {stage.name}/previous and restore the last valid batch.") from error
+            keep=False
             raise
+    finally:
+        if not keep and stage.resolve().parent==root:
+            shutil.rmtree(stage)
+
+def verified_update(ledger,snapshot,rules,skills):
+    """校验新增奖励和同一份采集结果的重放，不额外访问网络。"""
+    result,state=update(deepcopy(ledger),snapshot,rules,skills)
+    before=ledger["events"]
+    after=result["events"]
+    if any(after.get(key)!=event for key,event in before.items()):
+        raise ValueError("Historical RPG event removed or changed")
+    added=after.keys()-before.keys()
+    for key in added:
+        event=after[key]
+        if (event["observed_on"]!=snapshot["observed_on"]
+                or event["xp"]!=rules["rewards"][event["kind"]]):
+            raise ValueError("Unexpected new RPG reward")
+    earned=sum(after[key]["xp"] for key in added)
+    if state["total_xp"]!=sum(event["xp"] for event in before.values())+earned:
+        raise ValueError("RPG XP delta mismatch")
+    # 两次联网之间可能有新活动。固定本次输入再计算，账本和公开摘要都必须不变。
+    replay=update(deepcopy(result),snapshot,rules,skills)
+    if encode(replay)!=encode((result,state)):
+        raise ValueError("RPG replay changed ledger or public state")
+    return result,state,len(added),earned
 
 def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=False,
                 fetch=public_get,today=None,replace=os.replace):
@@ -142,16 +182,17 @@ def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=F
         if initialize:
             raise ValueError("Already initialized; refusing reset")
         ledger=existing[0]
-    # Once enabled, the anonymous public calendar cannot silently become unknown.
+    # 匿名公开日历启用后，来源失效时必须停止更新。
     calendar=calendar or ledger["calendar_end"] is not None
     snapshot=collect_snapshot(rules["owner"],today,fetch,calendar,ledger["calendar_end"])
-    result,state=update(ledger,snapshot,rules,skills)
+    result,state,added,earned=verified_update(ledger,snapshot,rules,skills)
     files=make_batch(result,state,rules,skills)
     report={"as_of":state["as_of"],"calendar_status":state["coverage"]["status"],
             "calendar_end":state["coverage"]["calendar_end"],"tracking_start":state["tracking_start"],
             "active_days":state["active_days"],"public_projects":state["public_projects"],
             "public_stars":state["public_stars"],"formal_releases":state["formal_releases"],
-            "new_events":len(result["events"])-len(ledger["events"]),
+            "calendar_coverage":snapshot["calendar"]["coverage"],
+            "new_events":added,"new_xp":earned,"replay_verified":True,
             "total_xp":state["total_xp"],"level":state["level"]}
     if not dry_run:
         write_batch(root,files,replace)
@@ -189,8 +230,10 @@ def main():
         raise SystemExit(f"RPG source failed: HTTP {exc.code}; no batch published")
     except urllib.error.URLError:
         raise SystemExit("RPG source failed: network/TLS error; no batch published")
+    except RecoveryError as exc:
+        raise SystemExit(str(exc)) from None
     except (ValueError,KeyError,TypeError,OSError) as exc:
-        # Do not include raw API payloads or credential-bearing headers in logs.
+        # 日志中不得包含原始 API 响应或带凭据的请求头。
         raise SystemExit(f"RPG update refused ({type(exc).__name__}); inspect source/batch locally")
 
 if __name__=="__main__":

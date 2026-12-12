@@ -52,6 +52,9 @@ class SyncTests(unittest.TestCase):
         first=self.contents()
         replay=self.sync(auto=True)
         self.assertEqual(replay["new_events"],0)
+        self.assertEqual(replay["new_xp"],0)
+        self.assertEqual(replay["calendar_coverage"],365)
+        self.assertTrue(replay["replay_verified"])
         self.assertEqual(replay["total_xp"],220)
         self.assertEqual(first,self.contents())
         ledger,state=s.check_batch(self.root)
@@ -61,6 +64,58 @@ class SyncTests(unittest.TestCase):
         self.assertIn(b"PUBLIC ACTIVITY",first[s.CARDS["dark"]])
         with self.assertRaises(ValueError):
             self.sync(initialize=True)
+    def test_replay_uses_one_fetch_and_allows_real_changes(self):
+        self.sync(initialize=True)
+        def more_releases(url):
+            data,link=fetch(url)
+            if "/releases?" in url:
+                rows=json.loads(data)
+                data=json.dumps(rows+[rows[0] | {"id":11}])
+            return data,link
+        source=Mock(side_effect=more_releases)
+        report=s.synchronize(self.root,today=DAY,auto=True,fetch=source)
+        self.assertEqual(source.call_count,2)  # 项目和版本各取一次，重放不再联网。
+        self.assertEqual((report["new_events"],report["new_xp"],report["total_xp"]),(1,30,130))
+        self.assertTrue(report["replay_verified"])
+        self.assertEqual(self.sync(auto=True)["total_xp"],130)
+
+    def test_reject_modified_history_and_new_reward_before_write(self):
+        self.sync(initialize=True)
+        before=self.contents()
+        update=s.update
+        for failure in ("history","new reward","total"):
+            def broken(*args):
+                ledger,state=update(*args)
+                if failure=="history":
+                    ledger["events"]["repo:1"]["xp"]+=1
+                    state["total_xp"]+=1
+                elif failure=="new reward":
+                    ledger["events"]["streak:7"]["xp"]+=1
+                    state["total_xp"]+=1
+                else:
+                    state["total_xp"]+=1
+                return ledger,state
+            with self.subTest(failure=failure), patch.object(s,"update",side_effect=broken), \
+                    patch.object(s,"write_batch") as write:
+                with self.assertRaisesRegex(ValueError,"Historical|Unexpected new|delta mismatch"):
+                    self.sync(calendar=True)
+                write.assert_not_called()
+                self.assertEqual(self.contents(),before)
+
+    def test_reject_non_idempotent_state_before_write(self):
+        before=self.contents()
+        update=s.update
+        def broken(ledger,*args):
+            result,state=update(ledger,*args)
+            if ledger["observed_on"] is not None:
+                state["public_stars"]+=1
+            return result,state
+        with patch.object(s,"update",side_effect=broken), patch.object(s,"write_batch") as write:
+            with self.assertRaisesRegex(ValueError,"replay"):
+                self.sync(initialize=True,calendar=True)
+            write.assert_not_called()
+        self.assertEqual(self.contents(),before)
+
     def test_unknown_calendar_then_enable(self):
         result=self.sync(initialize=True)
         self.assertEqual(result["total_xp"],100)
@@ -96,6 +151,33 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(before,self.contents())
         self.assertIsNotNone(s.check_batch(self.root))
 
+    def test_failed_restore_retains_backup_and_recovers_other_files(self):
+        self.sync(initialize=True,calendar=True)
+        before=self.contents()
+        replace=os.replace
+        blocked=s.CARDS["light"]
+        def fail_publish(src,dst):
+            if dst==self.root/s.MANIFEST:
+                raise OSError("manifest replacement failed")
+            replace(src,dst)
+        def fail_restore(src,dst):
+            if dst==self.root/blocked:
+                raise PermissionError("busy")
+            replace(src,dst)
+        with patch.object(s.os,"replace",side_effect=fail_restore):
+            with self.assertRaisesRegex(s.RecoveryError,"rpg-status-light"):
+                s.synchronize(self.root,auto=True,today=date(2026,12,12),fetch=fetch,replace=fail_publish)
+        stage,=self.root.glob(".rpg-stage-*")
+        backup=stage/"previous"/blocked
+        self.assertEqual(backup.read_bytes(),before[blocked])
+        for name,data in self.contents().items():
+            if name!=blocked:
+                self.assertEqual(data,before[name],name)
+        with self.assertRaises(ValueError):
+            s.check_batch(self.root)
+        replace(backup,self.root/blocked)
+        self.assertIsNotNone(s.check_batch(self.root))
+
     def test_partial_or_tampered_batch_rejected(self):
         self.sync(initialize=True)
         for name in s.PATHS:
@@ -115,7 +197,7 @@ class SyncTests(unittest.TestCase):
             path.write_bytes(path.read_bytes().replace(b"\n",b"\r\n"))
         self.assertIsNotNone(s.check_batch(self.root))
     def test_actual_site_build_excludes_batch(self):
-        # Full disposable source tree, with a mock-derived batch never published.
+        # 所有文件都在临时源码副本中，模拟批次只用于本地验证。
         for folder in ("site","assets"):
             shutil.copytree(s.ROOT/folder,self.root/folder,dirs_exist_ok=True)
         shutil.copyfile(s.ROOT/"VERSION",self.root/"VERSION")

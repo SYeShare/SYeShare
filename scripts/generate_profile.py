@@ -51,11 +51,15 @@ def fetch_public(owner, token=None):
     return profile, repos, own, languages
 
 def contribution_cells(svg):
-    # snk v3 represents each original calendar level via .c.cN{fill:var(--cL)}.
-    # Decode the initial levels, not the animated snake or its progress bar.
+    # snk v3 用 36 进制编排活跃格的类名（c9、ca、…、cz、c10）。
+    # 等级只取格子的初始填色，忽略动画关键帧和进度条。
     root = ET.fromstring(svg)
     style = "".join(n.text or "" for n in root.iter(NS + "style"))
-    levels = {m.group(1): int(m.group(2)) for m in re.finditer(r"\.c\.(c\d+)\{fill:var\(--c([1-4])\)", style)}
+    levels = {}
+    for identifier, level in re.findall(r"\.c\.(c[0-9a-z]+)\{fill:var\(--c([1-4])\)", style):
+        if identifier in levels:
+            raise ValueError("Duplicate contribution intensity mapping")
+        levels[identifier] = int(level)
     cells = {}
     for rect in root.iter(NS + "rect"):
         classes = rect.get("class", "").split()
@@ -125,7 +129,7 @@ def city(cells):
     a += [text(30, 37, "03 / NEON CONTRIBUTION CITY", 16, "#67e8f9"),
           text(870, 37, "LAST ~52 WEEKS", 11, extra='text-anchor="end"')]
     tops = ["#2d2945", "#5b437c", "#8c62d3", "#b192f5", "#6ae5ea"]
-    # Draw back-to-front. Isometric tile height reflects ordinal level 0–4, not count.
+    # 从后向前绘制，等距瓦片的高度对应日历活跃等级（0–4），不表示提交次数。
     for (col, row), level in sorted(cells.items(), key=lambda item: item[0][0]+item[0][1]):
         x = 105 + col*14 - row*7
         y = 99 + col*0.9 + row*7

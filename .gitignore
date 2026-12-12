@@ -1,3 +1,4 @@
 .build/
+/.rpg-stage-*/
 __pycache__/
 *.py[cod]

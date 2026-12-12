@@ -28,23 +28,42 @@ CHECK=r"""
   const theme=document.documentElement.dataset.theme;
   document.querySelector('#theme-toggle').click();
   check(document.documentElement.dataset.theme!==theme,"theme");
-  const frame=document.createElement('iframe');
-  frame.width='390';frame.height='900';
-  const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=reject});
-  frame.src='./preview/index.html';document.body.append(frame);await loaded;
-  const doc=frame.contentDocument;
-  check(doc.querySelector('[data-rpg-mode]').dataset.rpgMode==='preview',"synthetic mode");
-  check(doc.querySelector('#rpg-level').textContent==='Lv. 3',"preview level");
-  check(doc.querySelector('#rpg-xp').textContent==='220',"preview xp");
-  check(doc.querySelector('#rpg-progress').value===20,"preview progress");
-  check(doc.querySelector('#rpg-notice').textContent.includes('非真实'),"preview label");
-  for(const width of [320,390,768,1440]){
-   frame.width=String(width);await wait(100);
-   check(doc.documentElement.scrollWidth<=frame.contentWindow.innerWidth,"layout "+width);
-   const grid=doc.querySelector('.rpg-grid');
-   check(grid.scrollWidth<=grid.clientWidth,"rpg grid "+width);
+  for(const scripts of [true,false]){
+   const frame=document.createElement('iframe');
+   frame.width='390';frame.height='900';
+   // 禁用子页脚本，保留父页读取同源静态文档的能力。
+   if(!scripts)frame.setAttribute('sandbox','allow-same-origin');
+   const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=reject});
+   frame.src='./preview/index.html';document.body.append(frame);await loaded;
+   const doc=frame.contentDocument;
+   const mode=scripts?'scripts':'no scripts';
+   check(doc.querySelector('#project-toolbar').hidden===!scripts,mode+" toolbar");
+   if(!scripts)check(doc.querySelector('.noscript')?.offsetHeight>0,"noscript fallback");
+   check(doc.querySelector('nav a[href="#rpg"]') && doc.querySelector('#rpg'),mode+" anchor");
+   check(doc.querySelector('[data-rpg-mode]').dataset.rpgMode==='preview',mode+" synthetic mode");
+   check(doc.querySelector('#rpg-level').textContent==='Lv. 3',mode+" preview level");
+   check(doc.querySelector('#rpg-xp').textContent==='220',mode+" preview xp");
+   check(doc.querySelector('#rpg-progress').value===20,mode+" preview progress");
+   check(doc.querySelector('#rpg-notice').textContent.includes('非真实'),mode+" preview label");
+   const details=doc.querySelectorAll('#rpg [data-skill],#rpg .rpg-rules');
+   check(details.length===7,mode+" six skills and rules");
+   for(const expanded of [false,true]){
+    for(const item of details){
+     if(expanded)item.querySelector('summary').click();
+     check(item.open===expanded,mode+" native details");
+    }
+    for(const width of [320,390,768,1440]){
+     frame.width=String(width);await wait(100);
+     const label=mode+' '+width+(expanded?' open':' closed');
+     check(doc.documentElement.scrollWidth<=frame.contentWindow.innerWidth,"layout "+label);
+     for(const part of doc.querySelectorAll('.rpg-grid,.rpg-rules')){
+      check(part.clientWidth>0 && part.scrollWidth<=part.clientWidth,"rpg layout "+label);
+     }
+     if(expanded)check(doc.querySelector('.rpg-rules dl').offsetHeight>0,"rules visible "+label);
+    }
+   }
+   frame.remove();
   }
-  frame.remove();
   document.body.dataset.rpgTest='PASS';
  }catch(e){document.body.dataset.rpgTest='FAIL:'+e.message}
 })();
@@ -56,7 +75,7 @@ def main():
         base=Path(tmp).resolve()
         root=base/"source"
         shutil.copytree(ROOT,root,ignore=shutil.ignore_patterns(".git",".build","__pycache__"))
-        # This is a deliberately pending fixture even after real initialization.
+        # 即使真实账本已初始化，也只在临时副本中构造待初始化状态。
         for name in (sync_rpg.LEDGER,sync_rpg.STATE,sync_rpg.MANIFEST):
             (root/name).unlink(missing_ok=True)
         view=render_rpg.load_view(root)
@@ -80,7 +99,7 @@ def main():
                 print(re.findall(r'data-rpg-test="[^"]*"',html))
                 print(result.stderr.decode(errors="replace")[-1000:])
                 raise SystemExit("Edge RPG check failed")
-            print("Edge RPG PASS: pending and preview, native details, theme, 320/390/768/1440 layouts")
+            print("Edge RPG PASS: pending and preview, scripts on/off, native details open/closed, theme, 320/390/768/1440 layouts")
         finally:
             server.shutdown();server.server_close();thread.join(timeout=2)
 if __name__=="__main__":

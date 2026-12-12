@@ -84,8 +84,8 @@ def load_view(root=ROOT,preview=False,today=None):
         raise ValueError("Unsafe RPG snapshot path")
     if not path.exists():
         return {"mode":"pending","state":None,"rules":rules,"skills":skills}
-    # Published batches are verified by the workflow before building Pages.
-    # A malformed snapshot is shown as unavailable, never as zero or fixture data.
+    # 工作流在构建 Pages 前校验发布批次。
+    # 快照损坏时显示不可用，禁止用零值或测试数据替代。
     try:
         state=checked_state(read_json(source_path(root,"assets/generated/rpg-state.json")),rules,skills)
         state=display_state(state,today)
@@ -142,14 +142,33 @@ def render_svg(view,theme):
                       f'<text x="{x+12}" y="224" font-size="20" font-weight="600">{e(number(state,key))}</text>'])
     return "".join(parts)+"</g></svg>\n"
 
+def activity_note(state):
+    if state is None:
+        return "“—”表示暂无可用数据。"
+    coverage=state["coverage"]
+    note=f'同步于 {state["as_of"]}（UTC）。'
+    if coverage["status"]=="unknown":
+        return note+"日历状态未知，暂无法统计活跃日和连续天数。"
+    note+=f'日历截至 {coverage["calendar_end"]}。活跃日按 GitHub 公开可见的日期统计，同一天只计一次。'
+    if coverage["gap_count"]:
+        note+=f'历史日历有 {coverage["gap_count"]} 段缺口，连续天数只计算已确认且相邻的活跃日。'
+    if coverage["status"]=="stale":
+        note+="快照已过期，暂不显示截止日连续天数。"
+    return note
+
 def render_html(view):
     state=view["state"]
     label,notice=status(view)
     level="—" if state is None else str(state["level"])
-    title=state["title"] if state else "等待成长数据"
     exp=number(state,"level_xp")
-    value=state["level_xp"] if state else None
-    bar='<progress id="rpg-progress" max="100" aria-label="当前等级经验"'+(f' value="{value}"' if value is not None else '')+'></progress>' if state else '<div class="rpg-empty-track" aria-label="经验尚未初始化"></div>'
+    if state:
+        title=state["title"]
+        bar=f'<progress id="rpg-progress" max="100" aria-label="当前等级经验" value="{exp}"></progress>'
+        if view["mode"]=="live" and state.get("data_status")=="current" and state["coverage"]["status"]=="unknown":
+            notice="已验证公开项目快照"
+    else:
+        title="等待成长数据" if view["mode"]=="pending" else "成长数据暂不可用"
+        bar='<div class="rpg-empty-track" aria-hidden="true"></div>'
     items=[f'<div class="rpg-grid" data-rpg-mode="{view["mode"]}">',
            '<article class="panel rpg-main">',
            f'<div class="rpg-status"><span class="eyebrow">{e(label)}</span><span id="rpg-notice">{e(notice)}</span></div>',
@@ -158,9 +177,9 @@ def render_html(view):
            f'<div class="rpg-growth"><h3>{e(title)}</h3><div class="rpg-progress-label"><span>等级经验</span><strong>{e(exp)} / 100 EXP</strong></div>{bar}',
            f'<div class="rpg-progress-label"><span>累计经验 <strong id="rpg-xp">{e(number(state,"total_xp"))}</strong></span><span>下一级还需 {e(number(state,"next_level_xp"))} EXP</span></div></div></div>',
            '<dl class="rpg-metrics">']
-    for key,name in (("active_days","累计活跃日"),("current_streak","当前连续"),("longest_streak","最长连续"),("public_projects","公开项目"),("public_stars","Star"),("formal_releases","正式版本")):
+    for key,name in (("active_days","累计活跃日"),("current_streak","截止日连续天数"),("longest_streak","最长连续天数"),("public_projects","公开项目"),("public_stars","Star"),("formal_releases","正式版本")):
         items.append(f'<div><dt>{name}</dt><dd data-rpg-metric="{key}">{e(number(state,key))}</dd></div>')
-    items.extend(['</dl>',f'<p class="rpg-footnote">同步日期：{e(number(state,"as_of"))} · 日历截止：{e(number(state["coverage"] if state else None,"calendar_end"))}。活跃日为公开可见聚合，非提交次数。</p>',
+    items.extend(['</dl>',f'<p class="rpg-footnote">{e(activity_note(state))}</p>',
                   '</article><article class="panel rpg-skills"><p class="eyebrow">SKILL PATHS</p><h3>技能分支</h3><p class="rpg-footnote">手工确认的公开作品证据，不代表专业能力评分。</p><div class="rpg-skill-grid">'])
     rows=state["skills"] if state else view["skills"]["skills"]
     for row in rows:

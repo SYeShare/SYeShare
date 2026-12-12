@@ -1,6 +1,7 @@
 import json
 import shutil
 import unittest
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
@@ -38,6 +39,45 @@ class RpgRenderTests(unittest.TestCase):
         self.assertIn('value="20"',html)
         self.assertEqual(html.count("data-skill="),6)
         self.assertNotIn("ExampleFixture",html)
+    def render_snapshot(self,state,today):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            shutil.copytree(b.ROOT/"config",root/"config")
+            folder=root/"assets/generated"
+            folder.mkdir(parents=True)
+            (folder/"rpg-state.json").write_text(json.dumps(state),encoding="utf-8")
+            view=r.load_view(root,today=today)
+            self.assertEqual(view["mode"],"live")
+            return r.render_html(view)
+
+    def test_unknown_calendar_keeps_project_xp(self):
+        rules,skills=r.load_config()
+        snapshot=json.loads((b.ROOT/"tests/fixtures/rpg_synthetic.json").read_text(encoding="utf-8"))["snapshot"]
+        snapshot["calendar"].update(status="unknown",coverage=None,active_dates=None)
+        _,state=r.update(r.new_ledger(rules),snapshot,rules,skills)
+        html=self.render_snapshot(state,date(2026,12,11))
+        self.assertIn("已验证公开项目快照",html)
+        self.assertIn("日历状态未知",html)
+        self.assertIn('id="rpg-xp">100<',html)
+        for key in ("active_days","current_streak","longest_streak"):
+            self.assertIn(f'data-rpg-metric="{key}">—<',html)
+
+    def test_history_gaps_and_stale_snapshot(self):
+        state=r.load_view(preview=True)["state"]
+        state["coverage"]["gap_count"]=2
+        html=self.render_snapshot(state,date(2026,12,11))
+        self.assertIn("日历截至 2026-12-10",html)
+        self.assertIn("截止日连续天数",html)
+        self.assertIn('data-rpg-metric="current_streak">7<',html)
+        self.assertIn("历史日历有 2 段缺口",html)
+        self.assertNotIn("已过期",html)
+        stale=self.render_snapshot(state,date(2026,12,12))
+        self.assertIn("已过期",stale)
+        self.assertIn("历史日历有 2 段缺口",stale)
+        self.assertIn('data-rpg-metric="current_streak">—<',stale)
+        self.assertIn('data-rpg-metric="longest_streak">7<',stale)
+        self.assertIn('id="rpg-xp">220<',stale)
+
     def test_state_validation(self):
         view=r.load_view(preview=True)
         state=view["state"]
@@ -72,8 +112,11 @@ class RpgRenderTests(unittest.TestCase):
             (folder/"rpg-state.json").write_text('{"preview":"synthetic"}',encoding="utf-8")
             view=r.load_view(root)
             self.assertEqual(view["mode"],"unavailable")
-            self.assertIn("数据不可用",r.render_html(view))
-            self.assertNotIn("220",r.render_html(view))
+            html=r.render_html(view)
+            self.assertIn("数据不可用",html)
+            self.assertNotIn("220",html)
+            self.assertNotIn("初始化",html)
+            self.assertIn('class="rpg-empty-track" aria-hidden="true"',html)
     def test_no_script_required(self):
         html=r.render_html(r.load_view())
         self.assertIn("<details",html)

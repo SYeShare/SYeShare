@@ -1,5 +1,8 @@
 import json
+import os
 import unittest
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from scripts import sync_projects as s
@@ -29,6 +32,60 @@ class PortfolioTests(unittest.TestCase):
         project=data["projects"][0]
         self.assertEqual(project["languages"],["Python","C++"])
         self.assertEqual([r["tag"] for r in project["releases"]],["v1"])
+
+    def test_actions_access_limited_to_curated_public_projects(self):
+        rows = [{"repo": "ToolsProject"}]
+        base = "/repos/SYeShare/ToolsProject"
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "SYeShare/SYeShare",
+               "PROJECTS_ACTIONS_TOKEN": "test-only"}
+        with patch.object(s.urllib.request, "build_opener") as factory:
+            opener = factory.return_value
+            response = opener.open.return_value.__enter__.return_value
+            response.read.return_value = json.dumps(repo()).encode()
+            for overrides, expected in (({}, "Bearer test-only"), ({"GITHUB_ACTIONS": "false"}, None),
+                                        ({"GITHUB_REPOSITORY": "Other/SYeShare"}, None)):
+                with patch.dict(os.environ, env | overrides, clear=True):
+                    fetch = s.portfolio_fetch(rows)
+                    self.assertIsInstance(factory.call_args.args[0], s.NoRedirect)
+                    for path in (base, base + "/languages", base + "/releases?per_page=5"):
+                        fetch(path)
+                        request = opener.open.call_args.args[0]
+                        self.assertEqual(request.get_method(), "GET")
+                        self.assertEqual(request.full_url, s.API + path)
+                        self.assertEqual(request.get_header("Authorization"), expected)
+                    for path in ("/repos/SYeShare/Other", base + "/contents", base + "/../Other"):
+                        with self.assertRaises(ValueError):
+                            fetch(path)
+            self.assertEqual(opener.open.call_count, 9)
+
+    def test_portfolio_errors_do_not_replace_snapshot(self):
+        with TemporaryDirectory() as tmp, patch.object(s, "ROOT", Path(tmp)), \
+                patch.object(s, "config", return_value=[{"repo": "ToolsProject"}]), \
+                patch.object(s.urllib.request, "build_opener") as factory, \
+                patch("sys.argv", ["sync_projects.py"]):
+            target = Path(tmp) / "assets/generated/projects.json"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"last good")
+            opener = factory.return_value
+            for status in (301, 403, 429, 503):
+                opener.open.side_effect = HTTPError(s.API, status, "source error", {}, None)
+                with self.assertRaises(HTTPError):
+                    s.main()
+                self.assertEqual(target.read_bytes(), b"last good")
+            opener.open.side_effect = None
+            for data in (b"null", b"{}"):
+                opener.open.return_value.__enter__.return_value.read.return_value = data
+                with self.assertRaises(ValueError):
+                    s.main()
+                self.assertEqual(target.read_bytes(), b"last good")
+            opener.open.side_effect = HTTPError(s.API, 404, "missing", {}, None)
+            self.assertEqual(s.collect([{"repo": "ToolsProject"}])["projects"], [])
+
+    def test_non_public_metadata_stops_before_detail_requests(self):
+        for item in (repo(private=True), repo(visibility="private"), repo(fork=True), repo(name="Renamed")):
+            fetch = Mock(return_value=item)
+            self.assertEqual(s.collect([{"repo": "ToolsProject"}], fetch)["projects"], [])
+            fetch.assert_called_once_with("/repos/SYeShare/ToolsProject")
 
     def test_render_escapes_and_approved_media(self):
         with TemporaryDirectory() as tmp:

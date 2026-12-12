@@ -24,6 +24,27 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.contribution_cells(calendar().replace('x="2" y="2"', 'x="3" y="2"', 1))
 
+    def test_snk_base36_ids_use_initial_fill(self):
+        # 第 11 格起会出现字母；第 37 格起使用多位编号。
+        ids = ["c" + suffix for suffix in "0123456789abcdefghijklmnopqrstuvwxyz"] + ["c10", "c11"]
+        style = "".join(
+            f"@keyframes {key}{{100%{{fill:var(--ce)}}}}"
+            f".c.{key}{{fill:var(--c{i % 4 + 1});animation-name:{key}}}"
+            for i, key in enumerate(ids)
+        )
+        svg = calendar(bad=True).replace("<style></style>", f"<style>{style}</style>")
+        for key in ids[1:]:
+            svg = svg.replace('class="c"', f'class="c {key}"', 1)
+        cells = g.contribution_cells(svg)
+        self.assertEqual(sum(v > 0 for v in cells.values()), len(ids))
+        for i in range(len(ids)):
+            self.assertEqual(cells[divmod(i, 7)], i % 4 + 1)
+        for broken in (svg.replace(".c.ca{", ".c.cmissing{"),
+                       svg.replace(".c.cz{fill:var(--c4)", ".c.cz{fill:var(--c5)"),
+                       svg.replace("</style>", ".c.ca{fill:var(--c1)}</style>")):
+            with self.assertRaises(ValueError):
+                g.contribution_cells(broken)
+
     def test_public_only_language_filter(self):
         def repo(name, fork=False, archived=False, private=False):
             return dict(name=name, fork=fork, archived=archived, private=private,

@@ -37,12 +37,16 @@ jobs:
         run: python3 scripts/generate_lumi.py --daily-only
       - name: Refresh curated public projects
         run: python3 -B scripts/sync_projects.py
+        env:
+          PROJECTS_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Refresh approved RPG batch (skip before initialization)
         run: python3 -B scripts/sync_rpg.py --auto
         env:
           RPG_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Validate RPG batch
         run: python3 -B scripts/sync_rpg.py --check
+      - name: Run offline regression tests before publishing
+        run: python3 -B -m unittest discover -s tests -v
       - name: Publish generated snake SVGs
         uses: crazy-max/ghaction-github-pages@df5cc2bfa78282ded844b354faee141f06b41865 # v4
         with:
@@ -58,7 +62,8 @@ jobs:
           if [ -f assets/rpg/ledger.json ]; then
             git add -- assets/rpg/ledger.json assets/rpg/batch.json assets/generated/rpg-state.json assets/generated/rpg-status-dark.svg assets/generated/rpg-status-light.svg
           fi
+          git diff --cached --check
           if ! git diff --cached --quiet; then
-            git commit -m "chore(profile): refresh public data cards"
+            git commit -m "chore(profile): 更新公开资料和成长数据"
             git push origin HEAD:main
           fi

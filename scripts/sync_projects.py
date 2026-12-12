@@ -1,10 +1,15 @@
-"""Refresh the explicitly curated public portfolio, without credentials."""
+"""同步人工精选的公开作品集，本地使用匿名请求。"""
 import argparse
 import json
+import os
 import re
 import urllib.request
 import urllib.error
 from pathlib import Path
+if __package__:
+    from .rpg_sources import API, NoRedirect
+else:
+    from rpg_sources import API, NoRedirect
 
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "SYeShare"
@@ -28,28 +33,56 @@ def config(root=ROOT):
                 raise ValueError("Screenshot must be a curated raster image in its project directory")
     return rows
 
-def request(path):
-    # Intentionally no token: the API can return only publicly readable resources.
-    req = urllib.request.Request("https://api.github.com" + path,
-        headers={"User-Agent": "SYeShare-public-portfolio", "Accept": "application/vnd.github+json"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            return json.load(response)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+def portfolio_fetch(rows):
+    # 本地始终匿名。仅本仓库日更步骤显式传入临时令牌，避免共享匿名配额耗尽。
+    headers = {"User-Agent": "SYeShare-public-portfolio", "Accept": "application/vnd.github+json"}
+    if (os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("GITHUB_REPOSITORY", "").lower() == f"{OWNER}/{OWNER}".lower()
+            and os.environ.get("PROJECTS_ACTIONS_TOKEN")):
+        headers["Authorization"] = "Bearer " + os.environ["PROJECTS_ACTIONS_TOKEN"]
+    opener = urllib.request.build_opener(NoRedirect())
+    allowed = {f"/repos/{OWNER}/{row['repo']}{suffix}" for row in rows
+               for suffix in ("", "/languages", "/releases?per_page=5")}
 
-def collect(rows, fetch=request):
+    def request(path):
+        if path not in allowed:
+            raise ValueError("Unexpected portfolio API route")
+        req = urllib.request.Request(API + path, headers=headers)
+        try:
+            with opener.open(req, timeout=20) as response:
+                data = json.load(response)
+                if data is None:
+                    raise ValueError("Empty portfolio API response")
+                return data
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise
+
+    return request
+
+def collect(rows, fetch=None):
+    if fetch is None:
+        fetch = portfolio_fetch(rows)
     projects = []
     for row in rows:
         base = f"/repos/{OWNER}/{row['repo']}"
         repo = fetch(base)
-        if not repo or repo.get("private") is not False or repo.get("visibility") != "public" or repo.get("fork") or repo.get("owner", {}).get("login", "").lower() != OWNER.lower() or repo.get("name", "").lower() != row["repo"].lower():
+        if repo is None:
+            continue
+        if (not isinstance(repo, dict) or type(repo.get("private")) is not bool
+                or type(repo.get("fork")) is not bool or not isinstance(repo.get("visibility"), str)):
+            raise ValueError("Invalid portfolio repository metadata")
+        if repo["private"] or repo["visibility"] != "public" or repo["fork"]:
+            continue
+        if (repo["owner"]["login"].lower() != OWNER.lower()
+                or repo["name"].lower() != row["repo"].lower()):
             continue
         languages = fetch(base + "/languages")
+        if languages is None:
+            continue
         releases = fetch(base + "/releases?per_page=5")
-        if languages is None or releases is None:
+        if releases is None:
             continue
         if not isinstance(languages, dict) or not isinstance(releases, list):
             raise ValueError("Unexpected public API response")
