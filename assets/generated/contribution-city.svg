@@ -371,7 +371,10 @@
 <g><title>Calendar cell · level 0/4</title><polygon points="806.0,164.8 812.0,167.8 812.0,169.8 806.0,166.8" fill="#352949"/><polygon points="812.0,167.8 818.0,164.8 818.0,166.8 812.0,169.8" fill="#4c3b72"/><polygon points="812.0,161.8 818.0,164.8 812.0,167.8 806.0,164.8" fill="#2d2945"/></g>
 <g><title>Calendar cell · level 4/4</title><polygon points="757.0,140.0 763.0,143.0 763.0,189.0 757.0,186.0" fill="#352949"/><polygon points="763.0,143.0 769.0,140.0 769.0,186.0 763.0,189.0" fill="#4c3b72"/><polygon points="763.0,137.0 769.0,140.0 763.0,143.0 757.0,140.0" fill="#6ae5ea"/></g>
 <g><title>Calendar cell · level 2/4</title><polygon points="778.0,155.9 784.0,158.9 784.0,182.9 778.0,179.9" fill="#352949"/><polygon points="784.0,158.9 790.0,155.9 790.0,179.9 784.0,182.9" fill="#4c3b72"/><polygon points="784.0,152.9 790.0,155.9 784.0,158.9 778.0,155.9" fill="#8c62d3"/></g>
+<g><title>Calendar cell · level 4/4</title><polygon points="799.0,127.8 805.0,130.8 805.0,176.8 799.0,173.8" fill="#352949"/><polygon points="805.0,130.8 811.0,127.8 811.0,173.8 805.0,176.8" fill="#4c3b72"/><polygon points="805.0,124.8 811.0,127.8 805.0,130.8 799.0,127.8" fill="#6ae5ea"/></g>
 <g><title>Calendar cell · level 4/4</title><polygon points="771.0,140.9 777.0,143.9 777.0,189.9 771.0,186.9" fill="#352949"/><polygon points="777.0,143.9 783.0,140.9 783.0,186.9 777.0,189.9" fill="#4c3b72"/><polygon points="777.0,137.9 783.0,140.9 777.0,143.9 771.0,140.9" fill="#6ae5ea"/></g>
+<g><title>Calendar cell · level 3/4</title><polygon points="792.0,145.8 798.0,148.8 798.0,183.8 792.0,180.8" fill="#352949"/><polygon points="798.0,148.8 804.0,145.8 804.0,180.8 798.0,183.8" fill="#4c3b72"/><polygon points="798.0,142.8 804.0,145.8 798.0,148.8 792.0,145.8" fill="#b192f5"/></g>
+<g><title>Calendar cell · level 0/4</title><polygon points="785.0,185.8 791.0,188.8 791.0,190.8 785.0,187.8" fill="#352949"/><polygon points="791.0,188.8 797.0,185.8 797.0,187.8 791.0,190.8" fill="#4c3b72"/><polygon points="791.0,182.8 797.0,185.8 791.0,188.8 785.0,185.8" fill="#2d2945"/></g>
 <rect x="30" y="220" width="12" height="12" rx="2" fill="#2d2945"/>
 <text x="45" y="230" font-size="10" fill="#c4b5fd" >0</text>
 <rect x="58" y="220" width="12" height="12" rx="2" fill="#5b437c"/>
@@ -383,5 +386,5 @@
 <rect x="142" y="220" width="12" height="12" rx="2" fill="#6ae5ea"/>
 <text x="157" y="230" font-size="10" fill="#c4b5fd" >4</text>
 <text x="195" y="230" font-size="12" fill="#c4b5fd" >Calendar intensity (not commit count)</text>
-<text x="870" y="230" font-size="12" fill="#67e8f9" text-anchor="end">9 active days</text>
+<text x="870" y="230" font-size="12" fill="#67e8f9" text-anchor="end">11 active days</text>
 </g></svg>
