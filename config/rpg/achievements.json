@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "version": 1,
+  "achievements": [
+    {"id":"A01","category":"活跃","name":"初次探索","description":"累计活跃 1 日","metric":"active_days","threshold":1,"xp":30,"rarity":"普通","icon":"badge-a01"},
+    {"id":"A02","category":"活跃","name":"持续探索","description":"累计活跃 7 日","metric":"active_days","threshold":7,"xp":30,"rarity":"稀有","icon":"badge-a02"},
+    {"id":"A03","category":"活跃","name":"坚持不懈","description":"累计活跃 30 日","metric":"active_days","threshold":30,"xp":50,"rarity":"史诗","icon":"badge-a03"},
+    {"id":"A04","category":"活跃","name":"百日旅程","description":"累计活跃 100 日","metric":"active_days","threshold":100,"xp":100,"rarity":"传说","icon":"badge-a04"},
+    {"id":"A05","category":"活跃","name":"持续燃烧","description":"最长连续 7 日","metric":"longest_streak","threshold":7,"xp":0,"rarity":"稀有","icon":"badge-a05"},
+    {"id":"A06","category":"活跃","name":"不熄之火","description":"最长连续 30 日","metric":"longest_streak","threshold":30,"xp":0,"rarity":"传说","icon":"badge-a06"},
+    {"id":"A07","category":"项目","name":"项目旅人","description":"累计合格项目 1 个","metric":"repos","threshold":1,"xp":30,"rarity":"普通","icon":"badge-a07"},
+    {"id":"A08","category":"项目","name":"工坊扩张","description":"累计合格项目 3 个","metric":"repos","threshold":3,"xp":30,"rarity":"稀有","icon":"badge-a08"},
+    {"id":"A09","category":"项目","name":"工具收藏家","description":"累计合格项目 5 个","metric":"repos","threshold":5,"xp":50,"rarity":"史诗","icon":"badge-a09"},
+    {"id":"A10","category":"项目","name":"工具大师","description":"累计合格项目 10 个","metric":"repos","threshold":10,"xp":100,"rarity":"传说","icon":"badge-a10"},
+    {"id":"A11","category":"项目","name":"星光初现","description":"曾观察到任一合格项目 Star>0","metric":"starred","threshold":1,"xp":30,"rarity":"普通","icon":"badge-a11"},
+    {"id":"A12","category":"项目","name":"星辰旅人","description":"当前合格项目 Star 总和达到 10","metric":"public_stars","threshold":10,"xp":50,"rarity":"稀有","icon":"badge-a12"},
+    {"id":"A13","category":"项目","name":"星辰收藏家","description":"当前合格项目 Star 总和达到 100","metric":"public_stars","threshold":100,"xp":100,"rarity":"传说","icon":"badge-a13"},
+    {"id":"A14","category":"开发","name":"正式启航","description":"累计正式 Release 1 个","metric":"releases","threshold":1,"xp":30,"rarity":"普通","icon":"badge-a14"},
+    {"id":"A15","category":"开发","name":"版本迭代","description":"累计正式 Release 5 个","metric":"releases","threshold":5,"xp":50,"rarity":"稀有","icon":"badge-a15"},
+    {"id":"A16","category":"开发","name":"发布专家","description":"累计正式 Release 10 个","metric":"releases","threshold":10,"xp":100,"rarity":"传说","icon":"badge-a16"},
+    {"id":"A17","category":"开发","name":"跨域探索","description":"手工确认且有公开证据的技能分支 2 个","metric":"skills","threshold":2,"xp":30,"rarity":"稀有","icon":"badge-a17"},
+    {"id":"A18","category":"开发","name":"多领域工坊","description":"手工确认且有公开证据的技能分支 4 个","metric":"skills","threshold":4,"xp":50,"rarity":"史诗","icon":"badge-a18"},
+    {"id":"A19","category":"成长","name":"代码学徒","description":"Lv.5","metric":"level","threshold":5,"xp":0,"rarity":"普通","icon":"badge-a19"},
+    {"id":"A20","category":"成长","name":"赛博开发者","description":"Lv.10","metric":"level","threshold":10,"xp":0,"rarity":"稀有","icon":"badge-a20"},
+    {"id":"A21","category":"成长","name":"数字工匠","description":"Lv.20","metric":"level","threshold":20,"xp":0,"rarity":"稀有","icon":"badge-a21"},
+    {"id":"A22","category":"成长","name":"技术探索者","description":"Lv.30","metric":"level","threshold":30,"xp":0,"rarity":"史诗","icon":"badge-a22"},
+    {"id":"A23","category":"成长","name":"架构大师","description":"Lv.50","metric":"level","threshold":50,"xp":0,"rarity":"史诗","icon":"badge-a23"},
+    {"id":"A24","category":"成长","name":"世界构建者","description":"Lv.100","metric":"level","threshold":100,"xp":0,"rarity":"传说","icon":"badge-a24"}
+  ]
+}

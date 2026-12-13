@@ -36,15 +36,23 @@ FILES = {
     "assets/generated/contribution-city.svg": "assets/generated/contribution-city.svg",
 }
 
-def build(out, root=ROOT, rpg_preview=False):
+def build(out, root=ROOT, rpg_preview=False, achievement_preview=False):
     requested = Path(out).absolute()
     out = requested.resolve()
     root = Path(root).resolve()
+    rpg_preview = rpg_preview or achievement_preview
     if rpg_preview and (requested!=out or not out.is_relative_to(root / '.build' / 'rpg-preview' / 'site')):
         raise ValueError('Synthetic site must be built under .build/rpg-preview/site')
     if not rpg_preview:
         check_batch(root)
-    rpg=render_html(load_view(root,preview=rpg_preview))
+    if achievement_preview:
+        try:
+            from .render_achievements import render_preview
+        except ImportError:
+            from render_achievements import render_preview
+        rpg=render_preview(root)
+    else:
+        rpg=render_html(load_view(root,preview=rpg_preview))
     if requested.is_relative_to(root) and not out.is_relative_to(root / ".build") and requested.is_relative_to(root / ".build"):
         raise ValueError("Build output escapes .build through a link")
     if out == root or out in root.parents or (out.is_relative_to(root) and not out.is_relative_to(root / ".build")):
@@ -91,13 +99,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / ".build" / "site")
     parser.add_argument("--rpg-preview", action="store_true", help="Use marked synthetic data in isolated preview output")
+    parser.add_argument("--achievement-preview", action="store_true", help="Preview achievement wall using synthetic data only")
     parser.add_argument("--serve", action="store_true", help="Serve the built site on localhost only")
     parser.add_argument("--open-browser", action="store_true", help="Open the local URL after binding")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if args.open_browser and not args.serve:
         parser.error("--open-browser requires --serve")
-    out = build(args.out,rpg_preview=args.rpg_preview)
+    out = build(args.out,rpg_preview=args.rpg_preview,achievement_preview=args.achievement_preview)
     print(f"Built {sum(p.is_file() for p in out.rglob('*'))} files: {out}", flush=True)
     if args.serve:
         handler = partial(SimpleHTTPRequestHandler, directory=str(out))
