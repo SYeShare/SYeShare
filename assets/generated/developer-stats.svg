@@ -15,7 +15,7 @@
 <text x="470" y="111" font-size="28" fill="#f4efff" font-weight="bold">0</text>
 <rect x="669" y="54" width="201" height="72" rx="9" fill="#201f36" stroke="#4e4269"/>
 <text x="683" y="76" font-size="12" fill="#c4b5fd" >Active days**</text>
-<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">11</text>
+<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">12</text>
 <text x="30" y="156" font-size="16" fill="#67e8f9" >02 / LANGUAGE MIX</text>
 <rect x="30.000" y="171" width="340.441" height="15" fill="#a78bfa"><title>Python: 40.5%</title></rect>
 <rect x="30" y="200" width="10" height="10" rx="2" fill="#a78bfa"/>

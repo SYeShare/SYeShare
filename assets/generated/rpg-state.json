@@ -1,14 +1,14 @@
 {
   "achievements": [],
   "active_days": 11,
-  "as_of": "2026-12-12",
+  "as_of": "2026-12-13",
   "coverage": {
-    "calendar_end": "2026-12-11",
+    "calendar_end": "2026-12-12",
     "gap_count": 0,
     "status": "complete",
     "window_days": 365
   },
-  "current_streak": 2,
+  "current_streak": 0,
   "formal_releases": 0,
   "level": 3,
   "level_xp": 60,
