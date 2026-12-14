@@ -39,7 +39,10 @@ class AchievementRenderTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             public=b.build(Path(temp)/"site")
             html=(public/"index.html").read_text(encoding="utf-8")
-            self.assertNotIn('id="achievement-preview"',html)
+            from scripts.sync_rpg import check_batch
+            batch=check_batch()
+            self.assertEqual('id="achievement-preview"' in html,bool(batch and batch[1]["achievements"]))
+            self.assertNotIn("SYNTHETIC PREVIEW",html)
             with self.assertRaises(ValueError):
                 b.build(Path(temp)/"preview",achievement_preview=True)
         # Verify isolated output path without changing source or public assets.

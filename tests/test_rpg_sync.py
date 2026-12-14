@@ -64,6 +64,42 @@ class SyncTests(unittest.TestCase):
         self.assertIn(b"PUBLIC ACTIVITY",first[s.CARDS["dark"]])
         with self.assertRaises(ValueError):
             self.sync(initialize=True)
+    def test_achievement_activation_and_replay(self):
+        self.sync(initialize=True,calendar=True)
+        old,state=s.check_batch(self.root)
+        before=self.contents()
+        preview=self.sync(dry_run=True,enable_achievements=True)
+        self.assertEqual((preview["total_xp"],preview["new_xp"],preview["achievements_unlocked"]),(370,150,6))
+        self.assertEqual(before,self.contents())
+        self.assertEqual(self.sync(enable_achievements=True),preview)
+        ledger,state=s.check_batch(self.root)
+        self.assertTrue(all(ledger["events"][k]==v for k,v in old["events"].items()))
+        self.assertEqual(len(state["achievements"]),24)
+        for theme in s.CARDS:
+            svg=self.contents()[s.CARDS[theme]]
+            self.assertIn(b"PUBLIC ACHIEVEMENTS",svg)
+            self.assertNotIn(b"SYNTHETIC PREVIEW",svg)
+        after=self.contents()
+        result=self.sync(auto=True)
+        self.assertEqual((result["new_xp"],result["new_achievements"],result["new_events"]),(0,0,0))
+        self.assertEqual(after,self.contents())
+        bad=json.loads(json.dumps(state))
+        bad["achievements"][0]["unlocked_on"]="2026-12-10"
+        with self.assertRaises(ValueError):
+            s.make_batch(ledger,bad,*s.load_config(self.root),s.load_achievements(self.root))
+
+    def test_achievement_activation_rollback(self):
+        self.sync(initialize=True,calendar=True)
+        before=self.contents()
+        def replace(a,b):
+            if b.relative_to(self.root).as_posix()==s.MANIFEST:
+                raise OSError("simulated activation failure")
+            os.replace(a,b)
+        with self.assertRaises(OSError):
+            self.sync(enable_achievements=True,replace=replace)
+        self.assertEqual(before,self.contents())
+        self.assertEqual(s.check_batch(self.root)[1]["achievements"],[])
+
     def test_replay_uses_one_fetch_and_allows_real_changes(self):
         self.sync(initialize=True)
         def more_releases(url):
@@ -211,6 +247,14 @@ class SyncTests(unittest.TestCase):
         self.assertIn('data-rpg-mode="live"',html)
         self.assertIn('id="rpg-xp">220',html)
         self.assertFalse(any(p.name in {"ledger.json","batch.json","rpg-state.json","rpg_synthetic.json"} for p in out.rglob("*")))
+        self.sync(enable_achievements=True)
+        activated=b.build(self.root/".build/activated",self.root)
+        html=(activated/"index.html").read_text(encoding="utf-8")
+        self.assertIn('id="rpg-xp">370',html)
+        self.assertIn("PUBLIC ACHIEVEMENTS",html)
+        self.assertEqual(html.count("data-achievement="),24)
+        self.assertNotIn("SYNTHETIC PREVIEW",html)
+        self.assertFalse(any(p.name in {"ledger.json","batch.json","rpg-state.json","achievements.json","rpg_synthetic.json"} for p in activated.rglob("*")))
         (self.root/s.MANIFEST).unlink()
         with self.assertRaisesRegex(ValueError,"Incomplete RPG batch"):
             b.build(self.root/".build/second",self.root)

@@ -1,15 +1,15 @@
-"""成就阶段的离线计算入口。仅在内存中处理账本副本，不接入正式同步。"""
+"""成就计算与历史校验；写入由统一同步入口负责。"""
 from copy import deepcopy
 
 try:
     from .generate_rpg import read_json
     from .rpg_config import ROOT, integer, load_config
-    from .rpg_engine import level_stats, new_ledger, update
+    from .rpg_engine import level_stats, new_ledger, update, validate_ledger
     from .rpg_sources import iso_day
 except ImportError:
     from generate_rpg import read_json
     from rpg_config import ROOT, integer, load_config
-    from rpg_engine import level_stats, new_ledger, update
+    from rpg_engine import level_stats, new_ledger, update, validate_ledger
     from rpg_sources import iso_day
 
 # 固定 ID 的含义，配置只能依赖基础指标或最终等级。
@@ -97,16 +97,61 @@ def eligible(row, value):
     return progress(value, row["threshold"]) == row["threshold"]
 
 
+def metrics_for(ledger, state):
+    kinds = [event["kind"] for event in ledger["events"].values()]
+    metrics = {key: state[key] for key in ("active_days", "longest_streak", "public_stars", "level")}
+    metrics.update(repos=kinds.count("repo"), releases=kinds.count("release"),
+                   starred=kinds.count("star_first"),
+                   skills=sum(1 for s in state["skills"] if s["confirmed"] and s["evidence"]))
+    return metrics
+
+
+def summary(rows, unlocked, rewards, metrics):
+    return [{**row, "unlocked_on": unlocked.get(key),
+             "progress": row["threshold"] if key in unlocked else progress(metrics[row["metric"]], row["threshold"]),
+             "xp": rewards.get(PREFIX + key, row)["xp"]} for key, row in rows.items()]
+
+
+def validate_batch(ledger, state, rules, config):
+    rows = validate(config)
+    base, unlocked, rewards = split_history(ledger, rows)
+    validate_ledger(base, rules)
+    metrics = metrics_for(base, state)
+    if any(key not in unlocked and eligible(row, metrics[row["metric"]]) for key,row in rows.items()):
+        raise ValueError("Eligible achievement missing")
+    if state["achievements"] != summary(rows, unlocked, rewards, metrics):
+        raise ValueError("Achievement summary mismatch")
+
+
+def validate_summary(state, config):
+    rows = validate(config)
+    actual = state["achievements"]
+    if not isinstance(actual,list) or len(actual)!=len(rows):
+        raise ValueError("Invalid achievement list")
+    for entry,(key,row) in zip(actual,rows.items()):
+        if not isinstance(entry,dict) or set(entry)!=set(row)|{"progress","unlocked_on"}:
+            raise ValueError("Invalid achievement summary fields")
+        if any(entry[k]!=v for k,v in row.items() if k!="xp"):
+            raise ValueError("Achievement configuration mismatch")
+        value=entry["progress"]
+        if value is not None and not 0<=integer(value)<=row["threshold"]:
+            raise ValueError("Invalid achievement progress")
+        xp=integer(entry["xp"])
+        if entry["unlocked_on"] is not None:
+            if iso_day(entry["unlocked_on"])>iso_day(state["as_of"]) or value!=row["threshold"]:
+                raise ValueError("Invalid achievement unlock")
+            if (row["xp"] and not 30<=xp<=100) or (not row["xp"] and xp!=0):
+                raise ValueError("Invalid achievement reward")
+        elif xp!=row["xp"] or value==row["threshold"]:
+            raise ValueError("Invalid locked achievement")
+
+
 def update_preview(ledger, snapshot, rules, skills, config):
     rows = validate(config)
     base, unlocked, rewards = split_history(ledger, rows)
     result, state = update(base, snapshot, rules, skills)
     day = state["as_of"]
-    kinds = [event["kind"] for event in result["events"].values()]
-    metrics = {key: state[key] for key in ("active_days", "longest_streak", "public_stars")}
-    metrics.update(repos=kinds.count("repo"), releases=kinds.count("release"),
-                   starred=kinds.count("star_first"),
-                   skills=sum(1 for s in state["skills"] if s["confirmed"] and s["evidence"]))
+    metrics = metrics_for(result, state)
 
     def unlock(key, row):
         value = metrics[row["metric"]]
@@ -125,12 +170,7 @@ def update_preview(ledger, snapshot, rules, skills, config):
     for key, row in rows.items():
         if row["metric"] == "level":
             unlock(key, row)
-        target = row["threshold"]
-        state["achievements"].append({
-            **row, "unlocked_on": unlocked.get(key),
-            "progress": target if key in unlocked else progress(metrics[row["metric"]], target),
-            "xp": rewards.get(PREFIX + key, row)["xp"],
-        })
+    state["achievements"] = summary(rows, unlocked, rewards, metrics)
     result["achievements"] = dict(sorted(unlocked.items()))
     return result, state
 

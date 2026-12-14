@@ -9,6 +9,7 @@ on:
       - 'assets/generated/**'
       - 'scripts/build_site.py'
       - 'scripts/render_rpg.py'
+      - 'scripts/render_achievements.py'
       - 'scripts/sync_rpg.py'
       - 'assets/rpg/**'
       - 'scripts/rpg_*.py'

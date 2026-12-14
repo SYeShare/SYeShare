@@ -26,7 +26,7 @@ def source_path(root,relative):
         raise ValueError("Missing or unsafe RPG source")
     return path
 
-def checked_state(state,rules,skills):
+def checked_state(state,rules,skills,achievement_config=None):
     if not isinstance(state,dict) or set(state)!=STATE_KEYS or type(state["schema"]) is not int or state["schema"]!=1 or state["owner"]!=rules["owner"] or state["rules_version"]!=rules["rules_version"]:
         raise ValueError("Invalid public RPG state")
     iso_day(state["as_of"])
@@ -64,8 +64,16 @@ def checked_state(state,rules,skills):
             raise ValueError("Invalid skill evidence")
         if evidence and (not allowed["confirmed"] or any(not isinstance(n,str) or n.lower() not in {x.lower() for x in allowed["evidence"]} for n in evidence)):
             raise ValueError("Unreviewed skill evidence")
-    if state["achievements"]!=[] or state["unlocked_furniture"]!=[]:
-        raise ValueError("Later-stage RPG state is not supported yet")
+    if state["unlocked_furniture"]!=[]:
+        raise ValueError("Furniture state is not supported yet")
+    if state["achievements"]!=[]:
+        if achievement_config is None:
+            raise ValueError("Achievement configuration required")
+        try:
+            from .rpg_achievements import validate_summary
+        except ImportError:
+            from rpg_achievements import validate_summary
+        validate_summary(state,achievement_config)
     return state
 
 def load_view(root=ROOT,preview=False,today=None):
@@ -87,7 +95,9 @@ def load_view(root=ROOT,preview=False,today=None):
     # 工作流在构建 Pages 前校验发布批次。
     # 快照损坏时显示不可用，禁止用零值或测试数据替代。
     try:
-        state=checked_state(read_json(source_path(root,"assets/generated/rpg-state.json")),rules,skills)
+        raw=read_json(source_path(root,"assets/generated/rpg-state.json"))
+        config=read_json(source_path(root,"config/rpg/achievements.json")) if raw.get("achievements") else None
+        state=checked_state(raw,rules,skills,config)
         state=display_state(state,today)
     except (ValueError,TypeError,KeyError,OSError,AttributeError):
         return {"mode":"unavailable","state":None,"rules":rules,"skills":skills}

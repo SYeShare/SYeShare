@@ -52,7 +52,14 @@ def build(out, root=ROOT, rpg_preview=False, achievement_preview=False):
             from render_achievements import render_preview
         rpg=render_preview(root)
     else:
-        rpg=render_html(load_view(root,preview=rpg_preview))
+        view=load_view(root,preview=rpg_preview)
+        rpg=render_html(view)
+        if view["state"] and view["state"]["achievements"]:
+            try:
+                from .render_achievements import wall
+            except ImportError:
+                from render_achievements import wall
+            rpg+=wall(view["state"]["achievements"],preview=False)
     if requested.is_relative_to(root) and not out.is_relative_to(root / ".build") and requested.is_relative_to(root / ".build"):
         raise ValueError("Build output escapes .build through a link")
     if out == root or out in root.parents or (out.is_relative_to(root) and not out.is_relative_to(root / ".build")):

@@ -58,20 +58,21 @@ def badge(row, x=0, y=0):
 def badge_svg(row):
     return f'<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">{badge(row)}</svg>'
 
-def collection_svg(rows,theme):
+def collection_svg(rows,theme,preview=True):
+    label = 'SYNTHETIC PREVIEW' if preview else 'PUBLIC ACHIEVEMENTS'
     t=THEMES[theme]
     unlocked=[r for r in rows if r["unlocked_on"]]
     locked=[r for r in rows if not r["unlocked_on"]]
     visible=unlocked[:4]+locked[:4]
-    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="188" viewBox="0 0 900 188" role="img" aria-label="Synthetic achievement preview: {len(unlocked)} of {len(rows)}">',
+    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="188" viewBox="0 0 900 188" role="img" aria-label="{label}: {len(unlocked)} of {len(rows)}">',
            f'<rect x="1" y="1" width="898" height="186" rx="16" fill="{t["bg"]}" stroke="{t["line"]}"/>',
            f'<g font-family="Segoe UI,Arial,sans-serif" fill="{t["ink"]}"><text x="24" y="30" font-size="16" font-weight="600">ACHIEVEMENT COLLECTION</text>',
-           f'<text x="876" y="30" text-anchor="end" font-size="13" fill="{t["accent"]}">SYNTHETIC PREVIEW · {len(unlocked)} / {len(rows)}</text>']
+           f'<text x="876" y="30" text-anchor="end" font-size="13" fill="{t["accent"]}">{label} · {len(unlocked)} / {len(rows)}</text>']
     for i,row in enumerate(visible):
         x=24+i*107
         parts.append(f'<rect x="{x}" y="46" width="100" height="122" rx="10" fill="{t["panel"]}"/>')
         parts.append(badge(row,x+18,54))
-        parts.append(f'<text x="{x+50}" y="137" text-anchor="middle" font-size="13">{esc(row["id"])}</text>')
+        parts.append(f'<text x="{x+50}" y="137" text-anchor="middle" font-size="13">{esc(row["name"])}</text>')
         label="Unlocked" if row["unlocked_on"] else "Locked"
         parts.append(f'<text x="{x+50}" y="154" text-anchor="middle" font-size="10" fill="{t["muted"]}">{label}</text>')
     return "".join(parts)+"</g></svg>"
@@ -103,12 +104,14 @@ STYLE="""<style>
 :root[data-theme=light] #achievement-preview .summary-light{display:block}
 </style>"""
 
-def wall(rows):
+def wall(rows,preview=True):
+    label='SYNTHETIC PREVIEW' if preview else 'PUBLIC ACHIEVEMENTS'
+    notice='合成数据预览 · 不代表真实成就' if preview else '真实公开成长记录 · 解锁后永久保留'
     total=sum(bool(row["unlocked_on"]) for row in rows)
     parts=[STYLE,'<section id="achievement-preview" aria-labelledby="achievement-title">',
-           f'<div class="section-heading"><div><p class="eyebrow">ACHIEVEMENTS / SYNTHETIC PREVIEW</p><h3 id="achievement-title">成就收藏墙 · {total}/{len(rows)}</h3></div><p>合成数据预览 · 不代表真实成就</p></div>',
-           '<details class="panel rpg-rules achievement-summary"><summary>README 精简卡片预览</summary>',
-           '<div class="summary-dark">'+collection_svg(rows,"dark")+'</div><div class="summary-light">'+collection_svg(rows,"light")+'</div></details>',
+           f'<div class="section-heading"><div><p class="eyebrow">ACHIEVEMENTS / {label}</p><h3 id="achievement-title">成就收藏墙 · {total}/{len(rows)}</h3></div><p>{notice}</p></div>',
+           '<details class="panel rpg-rules achievement-summary"><summary>README 精简收藏卡片</summary>',
+           '<div class="summary-dark">'+collection_svg(rows,"dark",preview)+'</div><div class="summary-light">'+collection_svg(rows,"light",preview)+'</div></details>',
            '<div class="achievement-filters" hidden><label>类别<select id="achievement-category"><option value="all">全部</option>',
            ''.join(f'<option value="{c}">{c}</option>' for c in ("活跃","项目","开发","成长")),
            '</select></label><label>状态<select id="achievement-status"><option value="all">全部</option><option value="unlocked">已解锁</option><option value="locked">未解锁</option></select></label><span id="achievement-count" role="status"></span></div><div class="achievement-grid">']

@@ -18,12 +18,16 @@ try:
     from .rpg_sources import collect_snapshot, public_get, actions_fetch
     from .generate_rpg import encode, read_json
     from .render_rpg import checked_state, render_svg, THEMES, load_view, source_path
+    from .rpg_achievements import update_preview, validate_batch, validate, load_achievements
+    from .render_achievements import collection_svg
 except ImportError:
     from rpg_config import ROOT, load_config
     from rpg_engine import new_ledger, update, validate_ledger, event_days
     from rpg_sources import collect_snapshot, public_get, actions_fetch
     from generate_rpg import encode, read_json
     from render_rpg import checked_state, render_svg, THEMES, load_view, source_path
+    from rpg_achievements import update_preview, validate_batch, validate, load_achievements
+    from render_achievements import collection_svg
 
 LEDGER="assets/rpg/ledger.json"
 STATE="assets/generated/rpg-state.json"
@@ -42,21 +46,30 @@ def targets(root):
         raise ValueError("Unsafe RPG batch path")
     return result
 
-def cards(state,rules,skills):
-    checked_state(state,rules,skills)
+def cards(state,rules,skills,achievement_config=None):
+    checked_state(state,rules,skills,achievement_config)
     view={"mode":"live","state":state,"rules":rules,"skills":skills}
     result={}
     for theme,path in CARDS.items():
-        content=render_svg(view,theme).encode("utf-8")
+        svg=render_svg(view,theme)
+        if state["achievements"]:
+            # Preserve the existing two README paths and five-file atomicity boundary.
+            summary=collection_svg(state["achievements"],theme,preview=False)
+            svg=(svg.replace('height="254" viewBox="0 0 900 254"', 'height="450" viewBox="0 0 900 450"',1)
+                 .replace('</svg>\n','<g transform="translate(0 262)">'+summary+'</g></svg>\n'))
+        content=svg.encode("utf-8")
         ET.fromstring(content)
         if len(content)>150*1024:
             raise ValueError("RPG SVG exceeds size budget")
         result[path]=content
     return result
 
-def make_batch(ledger,state,rules,skills):
-    validate_ledger(ledger,rules)
-    checked_state(state,rules,skills)
+def make_batch(ledger,state,rules,skills,achievement_config=None):
+    checked_state(state,rules,skills,achievement_config)
+    if state["achievements"]:
+        validate_batch(ledger,state,rules,achievement_config)
+    else:
+        validate_ledger(ledger,rules)
     if (state["total_xp"]!=sum(e["xp"] for e in ledger["events"].values())
         or state["as_of"]!=ledger["observed_on"]
         or state["tracking_start"]!=ledger["tracking_start"]
@@ -66,7 +79,7 @@ def make_batch(ledger,state,rules,skills):
     known=ledger["tracking_start"] is not None
     if known and (state["active_days"]!=len(event_days(ledger)) or state["longest_streak"]!=ledger["longest_streak"]):
         raise ValueError("Ledger activity mismatch")
-    files={LEDGER:encode(ledger),STATE:encode(state),**cards(state,rules,skills)}
+    files={LEDGER:encode(ledger),STATE:encode(state),**cards(state,rules,skills,achievement_config)}
     files[MANIFEST]=encode({"schema":1,"sha256":{name:sha(content) for name,content in files.items()}})
     return files
 
@@ -89,7 +102,11 @@ def check_batch(root=ROOT):
         raise ValueError("Incomplete RPG batch; restore last valid commit")
     ledger=read_json(files[LEDGER])
     state=read_json(files[STATE])
-    expected=make_batch(ledger,state,rules,skills)
+    config=None
+    if state["achievements"]:
+        source_path(root,"config/rpg/achievements.json")
+        config=load_achievements(root)
+    expected=make_batch(ledger,state,rules,skills,config)
     if any(canonical_bytes(files[name])!=content for name,content in expected.items()):
         raise ValueError("RPG batch mismatch; restore last valid commit")
     return ledger,state
@@ -143,30 +160,38 @@ def write_batch(root,files,replace=os.replace):
         if not keep and stage.resolve().parent==root:
             shutil.rmtree(stage)
 
-def verified_update(ledger,snapshot,rules,skills):
+def verified_update(ledger,snapshot,rules,skills,achievement_config=None):
     """校验新增奖励和同一份采集结果的重放，不额外访问网络。"""
-    result,state=update(deepcopy(ledger),snapshot,rules,skills)
+    def calculate(old):
+        if achievement_config is not None:
+            return update_preview(deepcopy(old),snapshot,rules,skills,achievement_config)
+        return update(deepcopy(old),snapshot,rules,skills)
+    result,state=calculate(ledger)
+    if any(result["achievements"].get(key)!=day for key,day in ledger["achievements"].items()):
+        raise ValueError("Historical achievement changed")
     before=ledger["events"]
     after=result["events"]
     if any(after.get(key)!=event for key,event in before.items()):
         raise ValueError("Historical RPG event removed or changed")
     added=after.keys()-before.keys()
+    definitions=validate(achievement_config) if achievement_config is not None else {}
     for key in added:
         event=after[key]
-        if (event["observed_on"]!=snapshot["observed_on"]
-                or event["xp"]!=rules["rewards"][event["kind"]]):
+        expected=(definitions[key.removeprefix("achievement:")]["xp"] if event["kind"]=="achievement"
+                  else rules["rewards"][event["kind"]])
+        if (event["observed_on"]!=snapshot["observed_on"] or event["xp"]!=expected):
             raise ValueError("Unexpected new RPG reward")
     earned=sum(after[key]["xp"] for key in added)
     if state["total_xp"]!=sum(event["xp"] for event in before.values())+earned:
         raise ValueError("RPG XP delta mismatch")
     # 两次联网之间可能有新活动。固定本次输入再计算，账本和公开摘要都必须不变。
-    replay=update(deepcopy(result),snapshot,rules,skills)
+    replay=calculate(result)
     if encode(replay)!=encode((result,state)):
         raise ValueError("RPG replay changed ledger or public state")
     return result,state,len(added),earned
 
 def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=False,
-                fetch=public_get,today=None,replace=os.replace):
+                fetch=public_get,today=None,replace=os.replace,enable_achievements=False):
     root=Path(root).resolve()
     for name in ("config/rpg/rules.json","config/rpg/skills.json"):
         source_path(root,name)
@@ -183,10 +208,17 @@ def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=F
             raise ValueError("Already initialized; refusing reset")
         ledger=existing[0]
     # 匿名公开日历启用后，来源失效时必须停止更新。
+    if enable_achievements and existing is None:
+        raise ValueError("Initialize the base ledger first")
+    config=None
+    if enable_achievements or (existing is not None and existing[1]["achievements"]):
+        source_path(root,"config/rpg/achievements.json")
+        config=load_achievements(root)
+        validate(config)
     calendar=calendar or ledger["calendar_end"] is not None
     snapshot=collect_snapshot(rules["owner"],today,fetch,calendar,ledger["calendar_end"])
-    result,state,added,earned=verified_update(ledger,snapshot,rules,skills)
-    files=make_batch(result,state,rules,skills)
+    result,state,added,earned=verified_update(ledger,snapshot,rules,skills,config)
+    files=make_batch(result,state,rules,skills,config)
     report={"as_of":state["as_of"],"calendar_status":state["coverage"]["status"],
             "calendar_end":state["coverage"]["calendar_end"],"tracking_start":state["tracking_start"],
             "active_days":state["active_days"],"public_projects":state["public_projects"],
@@ -194,6 +226,9 @@ def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=F
             "calendar_coverage":snapshot["calendar"]["coverage"],
             "new_events":added,"new_xp":earned,"replay_verified":True,
             "total_xp":state["total_xp"],"level":state["level"]}
+    if config is not None:
+        report["achievements_unlocked"]=len(result["achievements"])
+        report["new_achievements"]=len(result["achievements"])-len(ledger["achievements"])
     if not dry_run:
         write_batch(root,files,replace)
     return report
@@ -205,22 +240,26 @@ def main():
     modes.add_argument("--initialize",action="store_true",help="Initialize only after approving public ledger")
     modes.add_argument("--auto",action="store_true",help="Refresh existing ledger, skip if pending")
     modes.add_argument("--enable-calendar",action="store_true",help="Enable visible activity dates on an existing ledger")
+    modes.add_argument("--enable-achievements",action="store_true",help="Activate achievements on an existing ledger")
     modes.add_argument("--check",action="store_true",help="Verify existing or pending batch offline")
     parser.add_argument("--calendar",action="store_true",help="Opt in to anonymous visible activity dates")
+    parser.add_argument("--preview-achievements",action="store_true",help="Include achievement migration in dry run")
     parser.add_argument("--approve-public-ledger",action="store_true",help="Confirm public history contains event IDs and active dates")
     args=parser.parse_args()
     if (args.initialize or args.enable_calendar) and not args.approve_public_ledger:
         parser.error("Initialization/calendar opt-in requires --approve-public-ledger")
     if args.calendar and not (args.dry_run or (args.initialize and args.approve_public_ledger)):
         parser.error("Calendar may only be newly enabled at approved initialization; existing mode persists")
+    if args.preview_achievements and not args.dry_run:
+        parser.error("--preview-achievements requires --dry-run")
     try:
         if args.check:
             print("RPG batch valid:", "initialized" if check_batch() else "pending")
             return
         fetch=public_get
-        if (args.auto or args.dry_run or args.initialize or args.enable_calendar) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
+        if (args.auto or args.dry_run or args.initialize or args.enable_calendar or args.enable_achievements) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
             fetch=actions_fetch('SYeShare',os.environ['RPG_ACTIONS_TOKEN'])
-        report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch)
+        report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch,enable_achievements=args.enable_achievements or args.preview_achievements)
         if report is None:
             print("RPG pending initialization; no network or write")
         else:
