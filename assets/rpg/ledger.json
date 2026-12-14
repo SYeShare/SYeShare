@@ -104,7 +104,14 @@
       "xp": 50
     }
   },
-  "furniture": {},
+  "furniture": {
+    "base-room": "2026-12-14",
+    "chair": "2026-12-14",
+    "desk": "2026-12-14",
+    "lamp": "2026-12-14",
+    "pc": "2026-12-14",
+    "plant": "2026-12-14"
+  },
   "longest_streak": 4,
   "observed_on": "2026-12-14",
   "owner": "SYeShare",

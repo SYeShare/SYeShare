@@ -416,7 +416,7 @@
 <rect data-food="49,5" x="795" y="139" width="12" height="12" rx="2" fill="#67e8f9"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.44202899;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="50,3" x="810" y="109" width="12" height="12" rx="2" fill="#67e8f9"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.53623188;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="51,2" x="825" y="94" width="12" height="12" rx="2" fill="#7c56b8"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.55072464;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
-<rect data-food="52,1" x="840" y="79" width="12" height="12" rx="2" fill="#4c376c"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.56521739;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
+<rect data-food="52,1" x="840" y="79" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.56521739;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="52,0" x="840" y="64" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.57246377;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <g data-segment="16" transform="translate(765 139)" opacity="0">
 <animateTransform attributeName="transform" type="translate" values="765 139;765 139;750 139;735 139;720 139;720 124;720 124" keyTimes="0.00000000;0.57246377;0.57971014;0.58695652;0.59420290;0.60144928;1.00000000" dur="13800ms" calcMode="linear" repeatCount="indefinite"/>
@@ -426,7 +426,7 @@
 <g data-segment="15" transform="translate(765 139)" opacity="0">
 <animateTransform attributeName="transform" type="translate" values="765 139;765 139;750 139;735 139;720 139;720 124;720 109;735 109;750 109;765 109;780 109;795 109;795 109" keyTimes="0.00000000;0.56521739;0.57246377;0.57971014;0.58695652;0.59420290;0.60144928;0.60869565;0.61594203;0.62318841;0.63043478;0.63768116;1.00000000" dur="13800ms" calcMode="linear" repeatCount="indefinite"/>
 <animate attributeName="opacity" values="0;1;0;0" keyTimes="0.00000000;0.56521739;0.64492754;1.00000000" dur="13800ms" calcMode="discrete" repeatCount="indefinite"/>
-<rect x="-.5" y="-.5" width="13" height="13" rx="3.5" fill="url(#body1)"/>
+<rect x="-.5" y="-.5" width="13" height="13" rx="3.5" fill="url(#body3)"/>
 </g>
 <g data-segment="14" transform="translate(780 139)" opacity="0">
 <animateTransform attributeName="transform" type="translate" values="780 139;780 139;765 139;750 139;735 139;720 139;720 124;720 109;735 109;750 109;765 109;780 109;795 109;810 109;825 109;825 94;840 94;840 79;840 79" keyTimes="0.00000000;0.55072464;0.55797101;0.56521739;0.57246377;0.57971014;0.58695652;0.59420290;0.60144928;0.60869565;0.61594203;0.62318841;0.63043478;0.63768116;0.64492754;0.65217391;0.65942029;0.66666667;1.00000000" dur="13800ms" calcMode="linear" repeatCount="indefinite"/>

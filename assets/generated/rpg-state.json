@@ -373,6 +373,13 @@
   "title": "初入工坊",
   "total_xp": 390,
   "tracking_start": "2025-12-12",
-  "unlocked_furniture": [],
+  "unlocked_furniture": [
+    "base-room",
+    "chair",
+    "desk",
+    "lamp",
+    "pc",
+    "plant"
+  ],
   "xp_per_level": 100
 }
