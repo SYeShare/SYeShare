@@ -1,7 +1,5 @@
 name: Profile data and contribution snake
 on:
-  schedule:
-    - cron: '23 1 * * *'
   workflow_dispatch:
     inputs:
       enable_achievements:
