@@ -1,8 +1,33 @@
 {
-  "achievements": {},
-  "calendar_end": "2026-12-12",
+  "achievements": {
+    "A01": "2026-12-14",
+    "A02": "2026-12-14",
+    "A07": "2026-12-14",
+    "A08": "2026-12-14"
+  },
+  "calendar_end": "2026-12-13",
   "coverage_gaps": [],
   "events": {
+    "achievement:A01": {
+      "kind": "achievement",
+      "observed_on": "2026-12-14",
+      "xp": 30
+    },
+    "achievement:A02": {
+      "kind": "achievement",
+      "observed_on": "2026-12-14",
+      "xp": 30
+    },
+    "achievement:A07": {
+      "kind": "achievement",
+      "observed_on": "2026-12-14",
+      "xp": 30
+    },
+    "achievement:A08": {
+      "kind": "achievement",
+      "observed_on": "2026-12-14",
+      "xp": 30
+    },
     "day:2026-08-05": {
       "kind": "day",
       "observed_on": "2026-12-12",
@@ -58,6 +83,11 @@
       "observed_on": "2026-12-12",
       "xp": 10
     },
+    "day:2026-12-13": {
+      "kind": "day",
+      "observed_on": "2026-12-14",
+      "xp": 10
+    },
     "repo:1348256729": {
       "kind": "repo",
       "observed_on": "2026-12-12",
@@ -76,7 +106,7 @@
   },
   "furniture": {},
   "longest_streak": 4,
-  "observed_on": "2026-12-13",
+  "observed_on": "2026-12-14",
   "owner": "SYeShare",
   "rules_version": 1,
   "schema": 1,
