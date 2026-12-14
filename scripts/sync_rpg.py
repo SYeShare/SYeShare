@@ -20,6 +20,8 @@ try:
     from .render_rpg import checked_state, render_svg, THEMES, load_view, source_path
     from .rpg_achievements import update_preview, validate_batch, validate, load_achievements
     from .render_achievements import collection_svg
+    from . import rpg_room
+    from .render_pixel_room import render_svg as room_svg
 except ImportError:
     from rpg_config import ROOT, load_config
     from rpg_engine import new_ledger, update, validate_ledger, event_days
@@ -28,6 +30,8 @@ except ImportError:
     from render_rpg import checked_state, render_svg, THEMES, load_view, source_path
     from rpg_achievements import update_preview, validate_batch, validate, load_achievements
     from render_achievements import collection_svg
+    import rpg_room
+    from render_pixel_room import render_svg as room_svg
 
 LEDGER="assets/rpg/ledger.json"
 STATE="assets/generated/rpg-state.json"
@@ -46,8 +50,8 @@ def targets(root):
         raise ValueError("Unsafe RPG batch path")
     return result
 
-def cards(state,rules,skills,achievement_config=None):
-    checked_state(state,rules,skills,achievement_config)
+def cards(state,rules,skills,achievement_config=None,room_rows=None):
+    checked_state(state,rules,skills,achievement_config,room_rows)
     view={"mode":"live","state":state,"rules":rules,"skills":skills}
     result={}
     for theme,path in CARDS.items():
@@ -57,6 +61,11 @@ def cards(state,rules,skills,achievement_config=None):
             summary=collection_svg(state["achievements"],theme,preview=False)
             svg=(svg.replace('height="254" viewBox="0 0 900 254"', 'height="450" viewBox="0 0 900 450"',1)
                  .replace('</svg>\n','<g transform="translate(0 262)">'+summary+'</g></svg>\n'))
+        if state["unlocked_furniture"]:
+            height=450 if state["achievements"] else 254
+            room=room_svg(room_rows,state["unlocked_furniture"],state["level"],theme,preview=False)
+            svg=(svg.replace(f'height="{height}" viewBox="0 0 900 {height}"',f'height="{height+573}" viewBox="0 0 900 {height+573}"',1)
+                 .replace('</svg>\n',f'<g transform="translate(0 {height+8})">'+room+'</g></svg>\n'))
         content=svg.encode("utf-8")
         ET.fromstring(content)
         if len(content)>150*1024:
@@ -64,12 +73,13 @@ def cards(state,rules,skills,achievement_config=None):
         result[path]=content
     return result
 
-def make_batch(ledger,state,rules,skills,achievement_config=None):
-    checked_state(state,rules,skills,achievement_config)
+def make_batch(ledger,state,rules,skills,achievement_config=None,room_rows=None):
+    checked_state(state,rules,skills,achievement_config,room_rows)
+    base=rpg_room.validate_batch(ledger,state,room_rows) if state["unlocked_furniture"] else ledger
     if state["achievements"]:
-        validate_batch(ledger,state,rules,achievement_config)
+        validate_batch(base,state,rules,achievement_config)
     else:
-        validate_ledger(ledger,rules)
+        validate_ledger(base,rules)
     if (state["total_xp"]!=sum(e["xp"] for e in ledger["events"].values())
         or state["as_of"]!=ledger["observed_on"]
         or state["tracking_start"]!=ledger["tracking_start"]
@@ -79,7 +89,7 @@ def make_batch(ledger,state,rules,skills,achievement_config=None):
     known=ledger["tracking_start"] is not None
     if known and (state["active_days"]!=len(event_days(ledger)) or state["longest_streak"]!=ledger["longest_streak"]):
         raise ValueError("Ledger activity mismatch")
-    files={LEDGER:encode(ledger),STATE:encode(state),**cards(state,rules,skills,achievement_config)}
+    files={LEDGER:encode(ledger),STATE:encode(state),**cards(state,rules,skills,achievement_config,room_rows)}
     files[MANIFEST]=encode({"schema":1,"sha256":{name:sha(content) for name,content in files.items()}})
     return files
 
@@ -106,7 +116,8 @@ def check_batch(root=ROOT):
     if state["achievements"]:
         source_path(root,"config/rpg/achievements.json")
         config=load_achievements(root)
-    expected=make_batch(ledger,state,rules,skills,config)
+    room_rows=rpg_room.load_furniture(root) if state["unlocked_furniture"] else None
+    expected=make_batch(ledger,state,rules,skills,config,room_rows)
     if any(canonical_bytes(files[name])!=content for name,content in expected.items()):
         raise ValueError("RPG batch mismatch; restore last valid commit")
     return ledger,state
@@ -160,15 +171,22 @@ def write_batch(root,files,replace=os.replace):
         if not keep and stage.resolve().parent==root:
             shutil.rmtree(stage)
 
-def verified_update(ledger,snapshot,rules,skills,achievement_config=None):
+def verified_update(ledger,snapshot,rules,skills,achievement_config=None,room_rows=None):
     """校验新增奖励和同一份采集结果的重放，不额外访问网络。"""
     def calculate(old):
+        base,history=rpg_room.split_history(old,room_rows) if room_rows is not None else (deepcopy(old),{})
         if achievement_config is not None:
-            return update_preview(deepcopy(old),snapshot,rules,skills,achievement_config)
-        return update(deepcopy(old),snapshot,rules,skills)
+            result,state=update_preview(base,snapshot,rules,skills,achievement_config)
+        else:
+            result,state=update(base,snapshot,rules,skills)
+        if room_rows is not None:
+            return rpg_room.attach_history(result,state,history,room_rows)
+        return result,state
     result,state=calculate(ledger)
     if any(result["achievements"].get(key)!=day for key,day in ledger["achievements"].items()):
         raise ValueError("Historical achievement changed")
+    if any(result["furniture"].get(key)!=day for key,day in ledger["furniture"].items()):
+        raise ValueError("Historical furniture changed")
     before=ledger["events"]
     after=result["events"]
     if any(after.get(key)!=event for key,event in before.items()):
@@ -191,7 +209,7 @@ def verified_update(ledger,snapshot,rules,skills,achievement_config=None):
     return result,state,len(added),earned
 
 def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=False,
-                fetch=public_get,today=None,replace=os.replace,enable_achievements=False):
+                fetch=public_get,today=None,replace=os.replace,enable_achievements=False,enable_room=False):
     root=Path(root).resolve()
     for name in ("config/rpg/rules.json","config/rpg/skills.json"):
         source_path(root,name)
@@ -215,10 +233,13 @@ def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=F
         source_path(root,"config/rpg/achievements.json")
         config=load_achievements(root)
         validate(config)
+    if enable_room and (existing is None or not existing[1]["achievements"]):
+        raise ValueError("Activate achievements before enabling room")
+    room_rows=rpg_room.load_furniture(root) if enable_room or (existing is not None and existing[1]["unlocked_furniture"]) else None
     calendar=calendar or ledger["calendar_end"] is not None
     snapshot=collect_snapshot(rules["owner"],today,fetch,calendar,ledger["calendar_end"])
-    result,state,added,earned=verified_update(ledger,snapshot,rules,skills,config)
-    files=make_batch(result,state,rules,skills,config)
+    result,state,added,earned=verified_update(ledger,snapshot,rules,skills,config,room_rows)
+    files=make_batch(result,state,rules,skills,config,room_rows)
     report={"as_of":state["as_of"],"calendar_status":state["coverage"]["status"],
             "calendar_end":state["coverage"]["calendar_end"],"tracking_start":state["tracking_start"],
             "active_days":state["active_days"],"public_projects":state["public_projects"],
@@ -229,6 +250,9 @@ def synchronize(root=ROOT,*,dry_run=False,initialize=False,auto=False,calendar=F
     if config is not None:
         report["achievements_unlocked"]=len(result["achievements"])
         report["new_achievements"]=len(result["achievements"])-len(ledger["achievements"])
+    if room_rows is not None:
+        report["furniture_unlocked"]=len(result["furniture"])
+        report["new_furniture"]=len(result["furniture"])-len(ledger["furniture"])
     if not dry_run:
         write_batch(root,files,replace)
     return report
@@ -241,9 +265,11 @@ def main():
     modes.add_argument("--auto",action="store_true",help="Refresh existing ledger, skip if pending")
     modes.add_argument("--enable-calendar",action="store_true",help="Enable visible activity dates on an existing ledger")
     modes.add_argument("--enable-achievements",action="store_true",help="Activate achievements on an existing ledger")
+    modes.add_argument("--enable-room",action="store_true",help="Activate furniture on an existing achievement ledger")
     modes.add_argument("--check",action="store_true",help="Verify existing or pending batch offline")
     parser.add_argument("--calendar",action="store_true",help="Opt in to anonymous visible activity dates")
     parser.add_argument("--preview-achievements",action="store_true",help="Include achievement migration in dry run")
+    parser.add_argument("--preview-room",action="store_true",help="Include room activation in dry run")
     parser.add_argument("--approve-public-ledger",action="store_true",help="Confirm public history contains event IDs and active dates")
     args=parser.parse_args()
     if (args.initialize or args.enable_calendar) and not args.approve_public_ledger:
@@ -252,14 +278,16 @@ def main():
         parser.error("Calendar may only be newly enabled at approved initialization; existing mode persists")
     if args.preview_achievements and not args.dry_run:
         parser.error("--preview-achievements requires --dry-run")
+    if args.preview_room and not args.dry_run:
+        parser.error("--preview-room requires --dry-run")
     try:
         if args.check:
             print("RPG batch valid:", "initialized" if check_batch() else "pending")
             return
         fetch=public_get
-        if (args.auto or args.dry_run or args.initialize or args.enable_calendar or args.enable_achievements) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
+        if (args.auto or args.dry_run or args.initialize or args.enable_calendar or args.enable_achievements or args.enable_room) and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REPOSITORY','').lower()=='syeshare/syeshare' and os.environ.get('RPG_ACTIONS_TOKEN'):
             fetch=actions_fetch('SYeShare',os.environ['RPG_ACTIONS_TOKEN'])
-        report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch,enable_achievements=args.enable_achievements or args.preview_achievements)
+        report=synchronize(dry_run=args.dry_run,initialize=args.initialize,auto=args.auto,calendar=args.calendar or args.enable_calendar,fetch=fetch,enable_achievements=args.enable_achievements or args.preview_achievements,enable_room=args.enable_room or args.preview_room)
         if report is None:
             print("RPG pending initialization; no network or write")
         else:

@@ -75,12 +75,12 @@ $ whoami
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/generated/rpg-status-dark.svg">
-  <img src="./assets/generated/rpg-status-light.svg" alt="开发者 RPG 等级、经验、公开活动及已启用的成就收藏摘要" width="100%" />
+  <img src="./assets/generated/rpg-status-light.svg" alt="开发者 RPG 等级、经验、公开活动、已启用的成就及像素小屋" width="100%" />
 </picture>
 
 <sub>游戏化成长指标，不代表技术能力。真实经验账本尚未初始化时显示待初始化，不使用演示数据冒充真实等级。</sub>
 
-[查看成长档案、技能分支与成就收藏 ↗](https://syeshare.github.io/SYeShare/#rpg)
+[查看成长档案、成就收藏与像素小屋 ↗](https://syeshare.github.io/SYeShare/#rpg)
 
 
 ### Contribution snake / 贪吃蛇

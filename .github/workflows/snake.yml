@@ -8,6 +8,10 @@ on:
         description: 'Activate achievement rewards on the existing RPG ledger'
         type: boolean
         default: false
+      enable_room:
+        description: 'Activate pixel room furniture on the existing achievement ledger'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -46,12 +50,15 @@ jobs:
           PROJECTS_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Refresh approved RPG batch (skip before initialization)
         run: |
-          if [ "$ENABLE_ACHIEVEMENTS" = "true" ]; then
+          if [ "$ENABLE_ROOM" = "true" ]; then
+            python3 -B scripts/sync_rpg.py --enable-room
+          elif [ "$ENABLE_ACHIEVEMENTS" = "true" ]; then
             python3 -B scripts/sync_rpg.py --enable-achievements
           else
             python3 -B scripts/sync_rpg.py --auto
           fi
         env:
+          ENABLE_ROOM: ${{ inputs.enable_room }}
           ENABLE_ACHIEVEMENTS: ${{ inputs.enable_achievements }}
           RPG_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Validate RPG batch

@@ -6,6 +6,10 @@ on:
         description: 'Calculate prospective achievement rewards without writing'
         type: boolean
         default: false
+      preview_room:
+        description: 'Calculate prospective furniture unlocks without writing'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -21,11 +25,14 @@ jobs:
           persist-credentials: false
       - name: Calculate prospective RPG growth without writing
         run: |
-          if [ "$PREVIEW_ACHIEVEMENTS" = "true" ]; then
+          if [ "$PREVIEW_ROOM" = "true" ]; then
+            python3 -B scripts/sync_rpg.py --dry-run --calendar --preview-room
+          elif [ "$PREVIEW_ACHIEVEMENTS" = "true" ]; then
             python3 -B scripts/sync_rpg.py --dry-run --calendar --preview-achievements
           else
             python3 -B scripts/sync_rpg.py --dry-run --calendar
           fi
         env:
+          PREVIEW_ROOM: ${{ inputs.preview_room }}
           PREVIEW_ACHIEVEMENTS: ${{ inputs.preview_achievements }}
           RPG_ACTIONS_TOKEN: ${{ secrets.GITHUB_TOKEN }}

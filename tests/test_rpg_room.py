@@ -69,6 +69,17 @@ class RoomTests(unittest.TestCase):
                     self.assertEqual(svg,render.render_svg(self.rows,unlocked,level,theme))
         self.assertEqual(rendered,set(self.rows)-{"base-room","studio-upgrade","lab-upgrade"})
 
+    def test_interactive_panel_only_unlocked_options(self):
+        keys=room.unlock(self.rows,5,["A05"])
+        html=render.render_panel(self.rows,keys,5)
+        self.assertIn('value="pc"',html)
+        self.assertIn('value="dual-monitor"',html)
+        self.assertNotIn('value="server-rack"',html)
+        self.assertNotIn('data-room-item="server-rack"',html)
+        self.assertIn('data-room-inventory="server-rack"',html)
+        self.assertEqual(html.count('data-room-inventory='),22)
+        self.assertIn('data-room-default="dual-monitor"',html)
+
     def test_isolated_preview_build(self):
         with TemporaryDirectory() as temp:
             normal=build.build(Path(temp)/"site")
@@ -78,7 +89,9 @@ class RoomTests(unittest.TestCase):
         preview=build.build(build.ROOT/".build/rpg-preview/site/room-test",room_preview=True)
         html=(preview/"index.html").read_text(encoding="utf-8")
         self.assertEqual(html.count("data-room-level="),6)
-        self.assertEqual(html.count("SYNTHETIC ROOM PREVIEW, level"),12)
+        self.assertEqual(html.count("SYNTHETIC ROOM PREVIEW, level"),14)
+        self.assertIn('id="pixel-room"',html)
+        self.assertIn('sye-room-preview-layout-v1',html)
         self.assertFalse((preview/"assets/rpg/ledger.json").exists())
         self.assertFalse((preview/"config/rpg/furniture.json").exists())
 

@@ -88,6 +88,53 @@ class SyncTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.make_batch(ledger,bad,*s.load_config(self.root),s.load_achievements(self.root))
 
+    def test_room_activation_replay_and_history(self):
+        self.sync(initialize=True,calendar=True)
+        with self.assertRaisesRegex(ValueError,"Activate achievements"):
+            self.sync(enable_room=True)
+        self.sync(enable_achievements=True)
+        old,state=s.check_batch(self.root)
+        before=self.contents()
+        preview=self.sync(dry_run=True,enable_room=True)
+        self.assertEqual((preview["total_xp"],preview["new_xp"],preview["new_events"]),(370,0,0))
+        self.assertEqual(preview["new_furniture"],8)
+        self.assertEqual(before,self.contents())
+        self.assertEqual(self.sync(enable_room=True),preview)
+        ledger,state=s.check_batch(self.root)
+        self.assertEqual(ledger["events"],old["events"])
+        self.assertEqual(ledger["achievements"],old["achievements"])
+        self.assertEqual(set(state["unlocked_furniture"]),set(ledger["furniture"]))
+        self.assertIn("flame-ornament",ledger["furniture"])
+        self.assertIn("release-trophy",ledger["furniture"])
+        for theme in s.CARDS:
+            self.assertIn(b"DEVELOPER ROOM",self.contents()[s.CARDS[theme]])
+            self.assertNotIn(b"SYNTHETIC ROOM PREVIEW",self.contents()[s.CARDS[theme]])
+        activated=self.contents()
+        replay=self.sync(auto=True)
+        self.assertEqual((replay["new_furniture"],replay["new_events"],replay["new_xp"]),(0,0,0))
+        self.assertEqual(activated,self.contents())
+        bad=json.loads(json.dumps(ledger))
+        bad["furniture"]["desk"]="2099-01-01"
+        with self.assertRaises(ValueError):
+            s.make_batch(bad,state,*s.load_config(self.root),s.load_achievements(self.root),s.rpg_room.load_furniture(self.root))
+        bad_state=json.loads(json.dumps(state))
+        bad_state["unlocked_furniture"].remove("desk")
+        with self.assertRaises(ValueError):
+            s.make_batch(ledger,bad_state,*s.load_config(self.root),s.load_achievements(self.root),s.rpg_room.load_furniture(self.root))
+
+    def test_room_activation_rollback(self):
+        self.sync(initialize=True,calendar=True)
+        self.sync(enable_achievements=True)
+        before=self.contents()
+        def replace(a,b):
+            if b.relative_to(self.root).as_posix()==s.MANIFEST:
+                raise OSError("simulated room manifest failure")
+            os.replace(a,b)
+        with self.assertRaises(OSError):
+            self.sync(enable_room=True,replace=replace)
+        self.assertEqual(before,self.contents())
+        self.assertEqual(s.check_batch(self.root)[1]["unlocked_furniture"],[])
+
     def test_achievement_activation_rollback(self):
         self.sync(initialize=True,calendar=True)
         before=self.contents()
@@ -255,6 +302,15 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(html.count("data-achievement="),24)
         self.assertNotIn("SYNTHETIC PREVIEW",html)
         self.assertFalse(any(p.name in {"ledger.json","batch.json","rpg-state.json","achievements.json","rpg_synthetic.json"} for p in activated.rglob("*")))
+        self.sync(enable_room=True)
+        room_site=b.build(self.root/".build/room",self.root)
+        html=(room_site/"index.html").read_text(encoding="utf-8")
+        self.assertIn('id="pixel-room"',html)
+        self.assertIn('id="rpg-xp">370',html)
+        self.assertIn('PUBLIC PIXEL ROOM',html)
+        self.assertEqual(html.count('data-room-inventory='),22)
+        self.assertNotIn("SYNTHETIC ROOM PREVIEW",html)
+        self.assertFalse(any(p.name in {"ledger.json","batch.json","rpg-state.json","furniture.json"} for p in room_site.rglob("*")))
         (self.root/s.MANIFEST).unlink()
         with self.assertRaisesRegex(ValueError,"Incomplete RPG batch"):
             b.build(self.root/".build/second",self.root)

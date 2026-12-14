@@ -60,6 +60,12 @@ def build(out, root=ROOT, rpg_preview=False, achievement_preview=False, room_pre
             except ImportError:
                 from render_achievements import wall
             rpg+=wall(view["state"]["achievements"],preview=False)
+        if view["state"] and view["state"]["unlocked_furniture"]:
+            try:
+                from .render_pixel_room import render_panel, load_furniture
+            except ImportError:
+                from render_pixel_room import render_panel, load_furniture
+            rpg+=render_panel(load_furniture(root),view["state"]["unlocked_furniture"],view["state"]["level"])
     if room_preview:
         try:
             from .render_pixel_room import render_preview as render_room

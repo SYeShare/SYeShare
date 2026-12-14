@@ -1,7 +1,9 @@
-"""Pure room rules. Preview only; does not award or persist experience."""
+"""Pure room rules; furniture history never awards or consumes experience."""
 from pathlib import Path
 import re
 from math import isfinite
+from copy import deepcopy
+from datetime import date
 try:
     from .rpg_config import ROOT, integer
     from .generate_rpg import read_json
@@ -97,3 +99,45 @@ def default_layout(rows,unlocked):
         if old is None or row["rank"]>rows[old]["rank"]:
             slots[row["slot"]]=key
     return slots
+
+def achievement_ids(state):
+    return {row["id"] for row in state["achievements"] if row["unlocked_on"] is not None}
+
+def validate_history(history, observed_on, rows):
+    if not isinstance(history,dict) or not history.keys()<=rows.keys():
+        raise ValueError("Invalid furniture history")
+    observed=date.fromisoformat(observed_on)
+    for value in history.values():
+        if not isinstance(value,str) or date.fromisoformat(value).isoformat()!=value or value>observed.isoformat():
+            raise ValueError("Invalid furniture unlock date")
+
+def split_history(ledger,rows):
+    base=deepcopy(ledger)
+    history=base["furniture"]
+    if history:
+        validate_history(history,base["observed_on"],rows)
+    elif history!={}:
+        raise ValueError("Invalid furniture history")
+    base["furniture"]={}
+    return base,history
+
+def attach_history(ledger,state,history,rows):
+    validate_history(history,state["as_of"],rows)
+    keys=unlock(rows,state["level"],achievement_ids(state),history)
+    ledger["furniture"]={key:history.get(key,state["as_of"]) for key in keys}
+    state["unlocked_furniture"]=keys
+    return ledger,state
+
+def validate_summary(state,rows):
+    keys=state["unlocked_furniture"]
+    if not isinstance(keys,list) or any(not isinstance(key,str) or key not in rows for key in keys) or keys!=sorted(set(keys)):
+        raise ValueError("Invalid furniture summary")
+    if keys and not set(unlock(rows,state["level"],achievement_ids(state)))<=set(keys):
+        raise ValueError("Eligible furniture missing")
+
+def validate_batch(ledger,state,rows):
+    base,history=split_history(ledger,rows)
+    validate_summary(state,rows)
+    if not history or sorted(history)!=state["unlocked_furniture"]:
+        raise ValueError("Furniture history mismatch")
+    return base

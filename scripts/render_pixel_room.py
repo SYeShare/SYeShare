@@ -188,7 +188,7 @@ def draw(s,row):
         raise ValueError("No original room geometry for "+key)
     s.parts.append("</g>")
 
-def render_svg(rows,unlocked,level,theme,preview=True):
+def render_svg(rows,unlocked,level,theme,preview=True,interactive=False):
     layout=default_layout(rows,unlocked)
     s=Scene(theme);t=s.t
     label="SYNTHETIC ROOM PREVIEW" if preview else "DEVELOPER ROOM"
@@ -196,7 +196,12 @@ def render_svg(rows,unlocked,level,theme,preview=True):
     s.label(24,30,"DIGITAL ATELIER / PIXEL ROOM",14,color=t["pink"])
     s.label(876,30,f"Lv. {level} · {len(unlocked)}/{len(rows)}",16,"end",t["accent"])
     variant=layout.get("scene","base-room")
-    shell(s,variant)
+    scenes=[key for key in unlocked if rows[key]["slot"]=="scene"] if interactive else [variant]
+    for key in scenes:
+        hidden=' display="none"' if key!=variant else ''
+        s.parts.append(f'<g data-room-scene="{esc(key)}"{hidden}>')
+        shell(s,key)
+        s.parts.append("</g>")
     # Render wall decorations first, then sort freestanding furniture by
     # ground depth. Desk accessories share the desk's depth band.
     def depth(row):
@@ -208,12 +213,96 @@ def render_svg(rows,unlocked,level,theme,preview=True):
         if row["slot"]=="desk":
             return (0,6.1,0)
         return (0,x+y,row["z_index"])
-    objects=[rows[key] for slot,key in layout.items() if slot!="scene"]
-    for row in sorted(objects,key=depth):
+    chosen=set(layout.values())
+    objects=[rows[key] for key in (unlocked if interactive else chosen) if rows[key]["slot"]!="scene"]
+    for row in sorted(objects,key=lambda row:(depth(row),row["id"])):
+        if interactive:
+            hidden=' display="none"' if row["id"] not in chosen else ''
+            s.parts.append(f'<g data-room-item="{esc(row["id"])}"{hidden}>')
         draw(s,row)
+        if interactive:
+            s.parts.append("</g>")
     s.label(24,545,label,12,color=t["muted"])
     s.label(876,545,"Original procedural isometric art",12,"end",t["muted"])
     return "".join(s.parts)+"</svg>\n"
+
+
+ROOM_STYLE="""<style>
+#pixel-room{margin-top:24px}
+#pixel-room .room-stage svg{width:100%;height:auto;display:block}
+#pixel-room .room-light{display:none}
+:root[data-theme=light] #pixel-room .room-light{display:block}
+:root[data-theme=light] #pixel-room .room-dark{display:none}
+#pixel-room .room-stage[data-day=night] svg{filter:brightness(.82) saturate(1.12)}
+#pixel-room .room-stage[data-day=day] svg{filter:brightness(1.08)}
+#pixel-room .room-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0}
+#pixel-room .room-controls label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}
+#pixel-room select,#pixel-room button{font:inherit;max-width:100%;background:var(--panel-soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}
+#pixel-room .room-inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+#pixel-room .room-inventory li{border:1px solid var(--line);border-radius:8px;padding:9px;font-size:13px;overflow-wrap:anywhere}
+#pixel-room .room-inventory small{display:block;color:var(--soft)}
+#pixel-room [hidden]{display:none!important}
+</style>"""
+ROOM_SCRIPT="""<script>
+(()=>{const room=document.getElementById('pixel-room');if(!room)return;
+const key=room.dataset.preview==='true'?'sye-room-preview-layout-v1':'sye-room-layout-v1';
+const selectors=[...room.querySelectorAll('[data-room-slot]')],stage=room.querySelector('.room-stage');
+const day=room.querySelector('#room-day'),notice=room.querySelector('#room-status');
+const allowed=(select,value)=>Array.from(select.options).some(o=>o.value===value);
+const defaults=()=>({schema:1,slots:{},day_mode:'auto'});
+function normalize(value){
+ const result=defaults();
+ if(!value||value.schema!==1||!value.slots||typeof value.slots!=='object'||Array.isArray(value.slots))return result;
+ for(const select of selectors){const v=value.slots[select.dataset.roomSlot];if(typeof v==='string'&&allowed(select,v)&&v!=='auto')result.slots[select.dataset.roomSlot]=v;}
+ if(allowed(day,value.day_mode))result.day_mode=value.day_mode;
+ return result;
+}
+let settings=defaults();
+try{settings=normalize(JSON.parse(localStorage.getItem(key)));}catch(e){}
+function apply(){
+ const selected=new Set();
+ for(const select of selectors){const slot=select.dataset.roomSlot;select.value=settings.slots[slot]||'auto';const value=select.value==='auto'?select.dataset.roomDefault:select.value;if(value!=='none')selected.add(value);}
+ for(const node of stage.querySelectorAll('[data-room-item],[data-room-scene]')){const id=node.dataset.roomItem||node.dataset.roomScene;node.setAttribute('display',selected.has(id)?'inline':'none');}
+ day.value=settings.day_mode;const hour=new Date().getHours();stage.dataset.day=day.value==='auto'?(hour>=6&&hour<18?'day':'night'):day.value;
+}
+function persist(){try{localStorage.setItem(key,JSON.stringify(settings));notice.textContent='布置已保存在本浏览器';}catch(e){notice.textContent='浏览器不允许保存，当前布置仅临时有效';}}
+for(const select of selectors)select.addEventListener('change',()=>{if(allowed(select,select.value)){if(select.value==='auto')delete settings.slots[select.dataset.roomSlot];else settings.slots[select.dataset.roomSlot]=select.value;apply();persist();}});
+day.addEventListener('change',()=>{if(allowed(day,day.value)){settings.day_mode=day.value;apply();persist();}});
+room.querySelector('#room-reset').addEventListener('click',()=>{settings=defaults();try{localStorage.removeItem(key);notice.textContent='已恢复默认布置';}catch(e){notice.textContent='已临时恢复默认布置';}apply();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.day_mode==='auto')apply();});
+window.addEventListener('focus',()=>{if(settings.day_mode==='auto')apply();});
+room.querySelector('.room-settings').hidden=false;apply();
+})();
+</script>"""
+
+def render_panel(rows,unlocked,level,preview=False):
+    unlocked=set(unlocked)
+    layout=default_layout(rows,unlocked)
+    if not {"scene","desk","chair","monitor"}<=layout.keys():
+        raise ValueError("Missing essential room furniture")
+    label="SYNTHETIC PREVIEW" if preview else "PUBLIC PIXEL ROOM"
+    parts=[ROOM_STYLE,f'<section id="pixel-room" data-preview="{str(preview).lower()}" aria-labelledby="pixel-room-title"><div class="section-heading"><div><p class="eyebrow">PIXEL ROOM / {label}</p><h3 id="pixel-room-title">像素开发者小屋 · {len(unlocked)}/{len(rows)}</h3></div><p>{"合成布置示例" if preview else "真实成长解锁"} · 布置仅影响本浏览器</p></div><div class="panel room-card"><div class="room-stage">']
+    for theme in PALETTES:
+        parts.append(f'<div class="room-{theme}">'+render_svg(rows,sorted(unlocked),level,theme,preview,interactive=True)+'</div>')
+    parts.append('</div><div class="room-settings" hidden><div class="room-controls">')
+    required={"scene","desk","chair","monitor"}
+    for slot,default in sorted(layout.items()):
+        parts.append(f'<label>{esc(rows[default]["name"])}<select data-room-slot="{esc(slot)}" data-room-default="{esc(default)}"><option value="auto">自动选择最佳</option>')
+        if slot not in required:
+            parts.append('<option value="none">隐藏</option>')
+        for row in sorted((rows[k] for k in unlocked if rows[k]["slot"]==slot),key=lambda row:row["rank"]):
+            parts.append(f'<option value="{esc(row["id"])}">{esc(row["name"])}</option>')
+        parts.append('</select></label>')
+    parts.append('<label>场景光照<select id="room-day"><option value="auto">自动（本地时间）</option><option value="day">日间</option><option value="night">夜间</option></select></label></div><button type="button" id="room-reset">恢复默认布置</button><p id="room-status" class="rpg-footnote" role="status">家具不消耗经验；不修改成长账本。</p></div></div><details class="panel rpg-rules"><summary>家具收藏 · 查看已解锁与未解锁</summary><ul class="room-inventory">')
+    for row in rows.values():
+        conditions=[]
+        if row["level"] is not None:
+            conditions.append(f'Lv.{row["level"]}')
+        if row["achievement"]:
+            conditions.append(f'成就 {row["achievement"]}')
+        parts.append(f'<li data-room-inventory="{esc(row["id"])}"><strong>{esc(row["name"])}</strong><small>{"已解锁" if row["id"] in unlocked else "未解锁"} · {" 或 ".join(conditions)}</small></li>')
+    parts.append('</ul></details></section>'+ROOM_SCRIPT)
+    return "".join(parts)
 
 def render_preview(root):
     rows=load_furniture(root)
@@ -228,5 +317,5 @@ def render_preview(root):
         for theme in PALETTES:
             parts.append(f'<div class="room-{theme}">'+render_svg(rows,unlocked,level,theme)+'</div>')
         parts.append(f'<p>{esc(names)}</p></article>')
-    parts.append('</div><p class="rpg-footnote">原创程序化等距 SVG；家具不消耗经验。当前仅供视觉及解锁规则验收，尚未接入真实账本或布置交互。</p></section>')
-    return "".join(parts)
+    parts.append('</div><p class="rpg-footnote">原创程序化等距 SVG；家具不消耗经验。下方可体验合成布置，不修改真实成长账本。</p></section>')
+    return "".join(parts)+render_panel(rows,unlock(rows,5,("A05",)),5,preview=True)

@@ -26,7 +26,7 @@ def source_path(root,relative):
         raise ValueError("Missing or unsafe RPG source")
     return path
 
-def checked_state(state,rules,skills,achievement_config=None):
+def checked_state(state,rules,skills,achievement_config=None,room_rows=None):
     if not isinstance(state,dict) or set(state)!=STATE_KEYS or type(state["schema"]) is not int or state["schema"]!=1 or state["owner"]!=rules["owner"] or state["rules_version"]!=rules["rules_version"]:
         raise ValueError("Invalid public RPG state")
     iso_day(state["as_of"])
@@ -65,7 +65,13 @@ def checked_state(state,rules,skills,achievement_config=None):
         if evidence and (not allowed["confirmed"] or any(not isinstance(n,str) or n.lower() not in {x.lower() for x in allowed["evidence"]} for n in evidence)):
             raise ValueError("Unreviewed skill evidence")
     if state["unlocked_furniture"]!=[]:
-        raise ValueError("Furniture state is not supported yet")
+        if room_rows is None:
+            raise ValueError("Furniture configuration required")
+        try:
+            from .rpg_room import validate_summary as validate_room
+        except ImportError:
+            from rpg_room import validate_summary as validate_room
+        validate_room(state,room_rows)
     if state["achievements"]!=[]:
         if achievement_config is None:
             raise ValueError("Achievement configuration required")
@@ -97,7 +103,14 @@ def load_view(root=ROOT,preview=False,today=None):
     try:
         raw=read_json(source_path(root,"assets/generated/rpg-state.json"))
         config=read_json(source_path(root,"config/rpg/achievements.json")) if raw.get("achievements") else None
-        state=checked_state(raw,rules,skills,config)
+        room_rows=None
+        if raw.get("unlocked_furniture"):
+            try:
+                from .rpg_room import load_furniture
+            except ImportError:
+                from rpg_room import load_furniture
+            room_rows=load_furniture(root)
+        state=checked_state(raw,rules,skills,config,room_rows)
         state=display_state(state,today)
     except (ValueError,TypeError,KeyError,OSError,AttributeError):
         return {"mode":"unavailable","state":None,"rules":rules,"skills":skills}
