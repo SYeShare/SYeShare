@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "sha256": {
-    "assets/generated/rpg-state.json": "7bd229ad2a0b769021c6bf481b6a7defcc29af166dfa49bfc48f6a01963d277d",
-    "assets/generated/rpg-status-dark.svg": "7d9b66fb839d5399c0f1aba6bdd4c2153d64f34356858201f88661ce3ac885a6",
-    "assets/generated/rpg-status-light.svg": "3e1cbc625bc1c27dcd23a95ff8f99bcdce16925607413efde94b8e572b525f15",
-    "assets/rpg/ledger.json": "46ed63f676dc11d261cc26b71742544d3f899e5636f9610438843be81dfe9cb4"
+    "assets/generated/rpg-state.json": "c8ad77ce8a99c741e0af7996791129fe361f0b8e889e8130273d2dac14f77951",
+    "assets/generated/rpg-status-dark.svg": "f6146b6d97da617279a94def876620f0b070918235d969fab504914aa3b998c6",
+    "assets/generated/rpg-status-light.svg": "e324ae3cf7f008bec106697491ee28b210143974d39b791b98df85f2e481af98",
+    "assets/rpg/ledger.json": "4a3b7e682bf855c722643c1c720acd7799e21e11dfe6711769a9c5b0155dd54d"
   }
 }
