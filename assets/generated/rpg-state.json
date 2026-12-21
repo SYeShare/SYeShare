@@ -314,14 +314,14 @@
     }
   ],
   "active_days": 18,
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-21",
   "coverage": {
-    "calendar_end": "2026-12-19",
+    "calendar_end": "2026-12-20",
     "gap_count": 0,
     "status": "complete",
     "window_days": 365
   },
-  "current_streak": 7,
+  "current_streak": 0,
   "formal_releases": 0,
   "level": 6,
   "level_xp": 0,
