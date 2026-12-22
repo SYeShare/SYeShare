@@ -33,7 +33,7 @@
       "id": "A03",
       "metric": "active_days",
       "name": "坚持不懈",
-      "progress": 18,
+      "progress": 19,
       "rarity": "史诗",
       "threshold": 30,
       "unlocked_on": null,
@@ -46,7 +46,7 @@
       "id": "A04",
       "metric": "active_days",
       "name": "百日旅程",
-      "progress": 18,
+      "progress": 19,
       "rarity": "传说",
       "threshold": 100,
       "unlocked_on": null,
@@ -313,20 +313,20 @@
       "xp": 0
     }
   ],
-  "active_days": 18,
-  "as_of": "2026-12-21",
+  "active_days": 19,
+  "as_of": "2026-12-22",
   "coverage": {
-    "calendar_end": "2026-12-20",
+    "calendar_end": "2026-12-21",
     "gap_count": 0,
     "status": "complete",
     "window_days": 365
   },
-  "current_streak": 0,
+  "current_streak": 1,
   "formal_releases": 0,
   "level": 6,
-  "level_xp": 0,
+  "level_xp": 10,
   "longest_streak": 7,
-  "next_level_xp": 100,
+  "next_level_xp": 90,
   "owner": "SYeShare",
   "public_projects": 3,
   "public_stars": 0,
@@ -371,7 +371,7 @@
     }
   ],
   "title": "代码学徒",
-  "total_xp": 500,
+  "total_xp": 510,
   "tracking_start": "2025-12-12",
   "unlocked_furniture": [
     "base-room",

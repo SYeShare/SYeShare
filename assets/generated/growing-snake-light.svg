@@ -416,6 +416,7 @@
 <rect x="825" y="154" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="64" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="79" width="12" height="12" rx="2" fill="#eee8f5"/>
+<rect x="840" y="94" width="12" height="12" rx="2" fill="#eee8f5"/>
 <g class="moving">
 <rect data-food="32,3" x="540" y="109" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.23076923;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="35,4" x="585" y="124" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.25641026;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
@@ -432,7 +433,7 @@
 <rect data-food="51,2" x="825" y="94" width="12" height="12" rx="2" fill="#8b5cf6"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.48717949;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="50,2" x="810" y="94" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.49358974;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="51,1" x="825" y="79" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.50641026;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
-<rect data-food="52,1" x="840" y="79" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.51282051;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
+<rect data-food="52,1" x="840" y="79" width="12" height="12" rx="2" fill="#8b5cf6"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.51282051;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="51,0" x="825" y="64" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.52564103;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="50,5" x="810" y="139" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.60256410;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="49,5" x="795" y="139" width="12" height="12" rx="2" fill="#a78bfa"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.60897436;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/></rect>
@@ -454,7 +455,7 @@
 <g data-segment="19" transform="translate(780 154)" opacity="0">
 <animateTransform attributeName="transform" type="translate" values="780 154;780 154;780 139;765 139;750 139;735 139;720 139;720 124;720 109;735 109;750 109;765 109;780 109;795 109;810 109;825 109;825 94;810 94;810 79;825 79;840 79;840 64;825 64;825 49;840 49;855 49;855 64;855 79;855 94;855 94" keyTimes="0.00000000;0.51282051;0.51923077;0.52564103;0.53205128;0.53846154;0.54487179;0.55128205;0.55769231;0.56410256;0.57051282;0.57692308;0.58333333;0.58974359;0.59615385;0.60256410;0.60897436;0.61538462;0.62179487;0.62820513;0.63461538;0.64102564;0.64743590;0.65384615;0.66025641;0.66666667;0.67307692;0.67948718;0.68589744;1.00000000" dur="15600ms" calcMode="linear" repeatCount="indefinite"/>
 <animate attributeName="opacity" values="0;1;0;0" keyTimes="0.00000000;0.51282051;0.69230769;1.00000000" dur="15600ms" calcMode="discrete" repeatCount="indefinite"/>
-<rect x="-.5" y="-.5" width="13" height="13" rx="3.5" fill="url(#body2)"/>
+<rect x="-.5" y="-.5" width="13" height="13" rx="3.5" fill="url(#body3)"/>
 </g>
 <g data-segment="18" transform="translate(780 154)" opacity="0">
 <animateTransform attributeName="transform" type="translate" values="780 154;780 154;780 139;765 139;750 139;735 139;720 139;720 124;720 109;735 109;750 109;765 109;780 109;795 109;810 109;825 109;825 94;810 94;810 79;825 79;840 79;840 64;825 64;825 49;840 49;855 49;855 64;855 79;855 94;855 109;855 124;855 139;840 139;825 139;825 139" keyTimes="0.00000000;0.50641026;0.51282051;0.51923077;0.52564103;0.53205128;0.53846154;0.54487179;0.55128205;0.55769231;0.56410256;0.57051282;0.57692308;0.58333333;0.58974359;0.59615385;0.60256410;0.60897436;0.61538462;0.62179487;0.62820513;0.63461538;0.64102564;0.64743590;0.65384615;0.66025641;0.66666667;0.67307692;0.67948718;0.68589744;0.69230769;0.69871795;0.70512821;0.71153846;1.00000000" dur="15600ms" calcMode="linear" repeatCount="indefinite"/>
