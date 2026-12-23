@@ -15,24 +15,24 @@
 <text x="470" y="111" font-size="28" fill="#f4efff" font-weight="bold">0</text>
 <rect x="669" y="54" width="201" height="72" rx="9" fill="#201f36" stroke="#4e4269"/>
 <text x="683" y="76" font-size="12" fill="#c4b5fd" >Active days**</text>
-<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">19</text>
+<text x="683" y="111" font-size="28" fill="#f4efff" font-weight="bold">21</text>
 <text x="30" y="156" font-size="16" fill="#67e8f9" >02 / LANGUAGE MIX</text>
-<rect x="30.000" y="171" width="356.744" height="15" fill="#a78bfa"><title>Python: 42.5%</title></rect>
+<rect x="30.000" y="171" width="357.173" height="15" fill="#a78bfa"><title>Python: 42.5%</title></rect>
 <rect x="30" y="200" width="10" height="10" rx="2" fill="#a78bfa"/>
 <text x="47" y="210" font-size="13" fill="#e9e0ff" >Python  42.5%</text>
-<rect x="386.744" y="171" width="288.787" height="15" fill="#22d3ee"><title>C++: 34.4%</title></rect>
+<rect x="387.173" y="171" width="288.530" height="15" fill="#22d3ee"><title>C++: 34.3%</title></rect>
 <rect x="314" y="200" width="10" height="10" rx="2" fill="#22d3ee"/>
-<text x="331" y="210" font-size="13" fill="#e9e0ff" >C++  34.4%</text>
-<rect x="675.531" y="171" width="83.660" height="15" fill="#f472b6"><title>TypeScript: 10.0%</title></rect>
+<text x="331" y="210" font-size="13" fill="#e9e0ff" >C++  34.3%</text>
+<rect x="675.703" y="171" width="83.586" height="15" fill="#f472b6"><title>TypeScript: 10.0%</title></rect>
 <rect x="598" y="200" width="10" height="10" rx="2" fill="#f472b6"/>
 <text x="615" y="210" font-size="13" fill="#e9e0ff" >TypeScript  10.0%</text>
-<rect x="759.191" y="171" width="65.897" height="15" fill="#60a5fa"><title>JavaScript: 7.8%</title></rect>
+<rect x="759.289" y="171" width="65.838" height="15" fill="#60a5fa"><title>JavaScript: 7.8%</title></rect>
 <rect x="30" y="225" width="10" height="10" rx="2" fill="#60a5fa"/>
 <text x="47" y="235" font-size="13" fill="#e9e0ff" >JavaScript  7.8%</text>
-<rect x="825.088" y="171" width="19.842" height="15" fill="#34d399"><title>C: 2.4%</title></rect>
+<rect x="825.127" y="171" width="19.825" height="15" fill="#34d399"><title>C: 2.4%</title></rect>
 <rect x="314" y="225" width="10" height="10" rx="2" fill="#34d399"/>
 <text x="331" y="235" font-size="13" fill="#e9e0ff" >C  2.4%</text>
-<rect x="844.930" y="171" width="25.070" height="15" fill="#fbbf24"><title>Other: 3.0%</title></rect>
+<rect x="844.952" y="171" width="25.048" height="15" fill="#fbbf24"><title>Other: 3.0%</title></rect>
 <rect x="598" y="225" width="10" height="10" rx="2" fill="#fbbf24"/>
 <text x="615" y="235" font-size="13" fill="#e9e0ff" >Other  3.0%</text>
 <text x="30" y="268" font-size="11" fill="#c4b5fd" >* Stars on own public repos. ** Active cells in the contribution calendar.</text>
