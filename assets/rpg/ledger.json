@@ -7,7 +7,7 @@
     "A08": "2026-12-14",
     "A19": "2026-12-15"
   },
-  "calendar_end": "2026-12-23",
+  "calendar_end": "2026-12-24",
   "coverage_gaps": [],
   "events": {
     "achievement:A01": {
@@ -168,7 +168,7 @@
     "plant": "2026-12-14"
   },
   "longest_streak": 7,
-  "observed_on": "2026-12-24",
+  "observed_on": "2026-12-25",
   "owner": "SYeShare",
   "rules_version": 1,
   "schema": 1,
