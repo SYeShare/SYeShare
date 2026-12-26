@@ -7,7 +7,7 @@
     "A08": "2026-12-14",
     "A19": "2026-12-15"
   },
-  "calendar_end": "2026-12-24",
+  "calendar_end": "2026-12-25",
   "coverage_gaps": [],
   "events": {
     "achievement:A01": {
@@ -135,6 +135,11 @@
       "observed_on": "2026-12-24",
       "xp": 10
     },
+    "day:2026-12-25": {
+      "kind": "day",
+      "observed_on": "2026-12-26",
+      "xp": 10
+    },
     "repo:1348256729": {
       "kind": "repo",
       "observed_on": "2026-12-12",
@@ -168,7 +173,7 @@
     "plant": "2026-12-14"
   },
   "longest_streak": 7,
-  "observed_on": "2026-12-25",
+  "observed_on": "2026-12-26",
   "owner": "SYeShare",
   "rules_version": 1,
   "schema": 1,
