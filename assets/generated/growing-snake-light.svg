@@ -429,6 +429,7 @@
 <rect x="840" y="64" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="79" width="12" height="12" rx="2" fill="#eee8f5"/>
 <rect x="840" y="94" width="12" height="12" rx="2" fill="#eee8f5"/>
+<rect x="840" y="109" width="12" height="12" rx="2" fill="#eee8f5"/>
 <g class="moving">
 <rect data-food="31,3" x="525" y="109" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.21604938;1.00000000" dur="16200ms" calcMode="discrete" repeatCount="indefinite"/></rect>
 <rect data-food="34,4" x="570" y="124" width="12" height="12" rx="2" fill="#ddd6fe"><animate attributeName="opacity" values="1;0;1" keyTimes="0.00000000;0.24074074;1.00000000" dur="16200ms" calcMode="discrete" repeatCount="indefinite"/></rect>
