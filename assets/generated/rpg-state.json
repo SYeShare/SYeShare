@@ -314,9 +314,9 @@
     }
   ],
   "active_days": 25,
-  "as_of": "2026-12-31",
+  "as_of": "2027-01-01",
   "coverage": {
-    "calendar_end": "2026-12-30",
+    "calendar_end": "2026-12-31",
     "gap_count": 0,
     "status": "complete",
     "window_days": 365
